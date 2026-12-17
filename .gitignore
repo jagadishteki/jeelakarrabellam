@@ -1,0 +1,14 @@
+# Visual Studio cache / IDE files
+**/.vs/
+
+# .NET build outputs
+**/bin/
+**/obj/
+
+# Angular / Node
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Old Project
+matrimony
