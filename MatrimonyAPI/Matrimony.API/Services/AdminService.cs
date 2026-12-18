@@ -113,6 +113,7 @@ public sealed class AdminService(
         return await db.Subscriptions.AsNoTracking()
             .Where(s => s.Plan >= 25)
             .OrderByDescending(s => s.ActivationDate)
+            .ThenByDescending(s => s.Sno)
             .Take(50)
             .Select(s => new RecentSubscriptionDto(
                 s.ProfileId,
@@ -150,7 +151,7 @@ public sealed class AdminService(
         {
             sub.Plan += request.ProfilesToAdd;
             sub.Rap = amount;
-            if (request.ProfilesToAdd >= 25)
+            if (request.ProfilesToAdd >= 25 || !sub.ExpiryDate.HasValue)
             {
                 sub.ActivationDate = todayIst;
                 sub.ExpiryDate = expiry;

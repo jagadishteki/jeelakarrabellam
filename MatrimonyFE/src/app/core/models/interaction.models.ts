@@ -2,7 +2,7 @@ import { ProfileSummary } from './profile.models';
 
 export interface InteractionProfileItem {
   profile: ProfileSummary;
-  interactionDate: string;
+  interactionDate?: string | null;
   replyStatus?: number | null;
 }
 

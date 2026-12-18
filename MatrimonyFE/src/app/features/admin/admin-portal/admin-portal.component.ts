@@ -64,12 +64,12 @@ type AdminTab = 'verify' | 'subscriptions' | 'blocklist' | 'featured' | 'stories
             <tbody class="divide-y divide-slate-100">
               @for (p of pending(); track p.id) {
                 <tr>
-                  <td class="p-3 font-bold"><a [routerLink]="['/profiles', p.id]" target="_blank" class="text-brand-700 hover:underline">{{ p.id }}</a></td>
+                  <td class="p-3 font-bold"><a [routerLink]="['/profiles', p.id]" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">{{ p.id }}</a></td>
                   <td class="p-3">{{ p.surName }} {{ p.name }}</td>
                   <td class="p-3">{{ p.gender }}</td>
                   <td class="p-3">{{ p.cell1 }}</td>
                   <td class="p-3">{{ p.hasPhoto ? 'Yes' : 'No' }}</td>
-                  <td class="p-3">{{ p.createdDate | date:'shortDate' }}</td>
+                  <td class="p-3">{{ p.createdDate ? (p.createdDate | date:'shortDate') : '-' }}</td>
                   <td class="p-3 text-right space-x-2">
                     <button type="button" (click)="verify(p.id, true)" class="rounded bg-emerald-600 px-3 py-1 font-bold text-white hover:bg-emerald-700">Approve</button>
                     <button type="button" (click)="verify(p.id, false)" class="rounded border border-red-200 px-3 py-1 font-bold text-red-600 hover:bg-red-50">Reject</button>
@@ -112,8 +112,8 @@ type AdminTab = 'verify' | 'subscriptions' | 'blocklist' | 'featured' | 'stories
                 @for (s of recentSubs(); track s.profileId) {
                   <tr>
                     <td class="p-3 font-bold">{{ s.profileId }}</td>
-                    <td class="p-3">{{ s.activationDate }}</td>
-                    <td class="p-3">{{ s.expiryDate }}</td>
+                    <td class="p-3">{{ s.activationDate || '-' }}</td>
+                    <td class="p-3">{{ s.expiryDate || '-' }}</td>
                     <td class="p-3">{{ s.plan }}</td>
                     <td class="p-3">{{ s.viewed }}</td>
                   </tr>
@@ -196,7 +196,7 @@ type AdminTab = 'verify' | 'subscriptions' | 'blocklist' | 'featured' | 'stories
                     <td class="p-3 font-bold">{{ st.groomId }}</td>
                     <td class="p-3 font-bold">{{ st.brideId }}</td>
                     <td class="p-3">{{ st.district1 }} &amp; {{ st.district2 }}</td>
-                    <td class="p-3">{{ st.marriageDate }}</td>
+                    <td class="p-3">{{ st.marriageDate || '-' }}</td>
                     <td class="p-3">
                       <button type="button" (click)="toggleStory(st)"
                               class="rounded px-2.5 py-1 font-bold"

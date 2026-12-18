@@ -22,6 +22,8 @@ import { MyProfile, PhotoItem } from '../../core/models/my-profile.models';
         </div>
         @if (profile(); as p) {
           <a [routerLink]="['/profiles', p.id]"
+             target="_blank"
+             rel="noopener noreferrer"
              class="rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100">
             Preview Public Profile
           </a>

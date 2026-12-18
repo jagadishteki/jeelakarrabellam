@@ -7,7 +7,8 @@ import {
   PagedResult,
   ProfileDetail,
   ProfileSummary,
-  SearchProfilesRequest
+  SearchProfilesRequest,
+  SidebarFeaturedProfilesResponse
 } from '../models/profile.models';
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +18,20 @@ export class ProfileSearchService {
 
   getFeatured(): Observable<FeaturedProfilesResponse> {
     return this.http.get<FeaturedProfilesResponse>(`${this.baseUrl}/featured`);
+  }
+
+  getSidebarFeatured(opts?: { gender?: string; casteId?: number; limit?: number }): Observable<SidebarFeaturedProfilesResponse> {
+    let params = new HttpParams();
+    if (opts?.gender) {
+      params = params.set('gender', opts.gender);
+    }
+    if (opts?.casteId) {
+      params = params.set('casteId', String(opts.casteId));
+    }
+    if (opts?.limit) {
+      params = params.set('limit', String(opts.limit));
+    }
+    return this.http.get<SidebarFeaturedProfilesResponse>(`${this.baseUrl}/featured/sidebar`, { params });
   }
 
   search(req: SearchProfilesRequest): Observable<PagedResult<ProfileSummary>> {

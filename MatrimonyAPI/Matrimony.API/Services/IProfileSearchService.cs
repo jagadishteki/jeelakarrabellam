@@ -6,6 +6,14 @@ public interface IProfileSearchService
 {
     Task<FeaturedProfilesResponseDto> GetFeaturedProfilesAsync(CancellationToken ct = default);
 
+    Task<SidebarFeaturedProfilesResponseDto> GetSidebarFeaturedProfilesAsync(
+        string? viewerProfileId,
+        string? viewerGender,
+        string? requestedGender,
+        byte? requestedCasteId,
+        int limit = 10,
+        CancellationToken ct = default);
+
     Task<PagedResultDto<ProfileSummaryDto>> SearchProfilesAsync(
         SearchProfilesRequestDto request,
         string? viewerGender,

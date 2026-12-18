@@ -73,12 +73,25 @@ public sealed class InteractionService(
         var entries = await db.Shortlisted.AsNoTracking()
             .Where(s => s.ProfileId == myId && s.IdActive == 1 && s.ClientActive == 1)
             .OrderByDescending(s => s.CreatedAt)
+            .ThenByDescending(s => s.Sno)
             .Select(s => new { s.ClientId, s.CreatedAt })
             .Take(100)
             .ToListAsync(ct);
 
         return await HydrateInteractionProfilesAsync(
-            entries.Select(e => (e.ClientId, e.CreatedAt, (byte?)null)).ToList(), ct);
+            entries.Select(e => (e.ClientId, (DateTime?)e.CreatedAt, (byte?)null)).ToList(), ct);
+    }
+
+    public Task<PagedResultDto<InteractionProfileItemDto>> SearchShortlistedAsync(
+        string myId,
+        SearchProfilesRequestDto request,
+        CancellationToken ct = default)
+    {
+        var scoped = db.Shortlisted.AsNoTracking()
+            .Where(s => s.ProfileId == myId && s.IdActive == 1 && s.ClientActive == 1)
+            .Select(s => new ScopedInteractionRow { ClientId = s.ClientId, InteractionDate = s.CreatedAt, Sno = s.Sno });
+
+        return SearchScopedInteractionsAsync(scoped, request, ct);
     }
 
     public async Task<(bool Success, string? Error)> AddShortlistAsync(
@@ -255,12 +268,14 @@ public sealed class InteractionService(
             ? await db.History.AsNoTracking()
                 .Where(h => h.Direction == "self" && h.ClientId == myId && h.Conclusion != 3)
                 .OrderByDescending(h => h.UpdatedAt)
+                .ThenByDescending(h => h.Sno)
                 .Select(h => new { OtherId = h.ProfileId, h.UpdatedAt, Reply = (byte?)h.Reply })
                 .Take(100)
                 .ToListAsync(ct)
             : await db.History.AsNoTracking()
                 .Where(h => h.Direction == "self" && h.ProfileId == myId && h.Conclusion != 3)
                 .OrderByDescending(h => h.UpdatedAt)
+                .ThenByDescending(h => h.Sno)
                 .Select(h => new { OtherId = h.ClientId, h.UpdatedAt, Reply = (byte?)h.Reply })
                 .Take(100)
                 .ToListAsync(ct);
@@ -307,12 +322,25 @@ public sealed class InteractionService(
         var rows = await db.ViewedProfiles.AsNoTracking()
             .Where(v => v.ProfileId == myId)
             .OrderByDescending(v => v.ViewedAt)
+            .ThenByDescending(v => v.Sno)
             .Select(v => new { v.ClientId, v.ViewedAt })
             .Take(100)
             .ToListAsync(ct);
 
         return await HydrateInteractionProfilesAsync(
-            rows.Select(r => (r.ClientId, r.ViewedAt, (byte?)null)).ToList(), ct);
+            rows.Select(r => (r.ClientId, (DateTime?)r.ViewedAt, (byte?)null)).ToList(), ct);
+    }
+
+    public Task<PagedResultDto<InteractionProfileItemDto>> SearchViewedAsync(
+        string myId,
+        SearchProfilesRequestDto request,
+        CancellationToken ct = default)
+    {
+        var scoped = db.ViewedProfiles.AsNoTracking()
+            .Where(v => v.ProfileId == myId)
+            .Select(v => new ScopedInteractionRow { ClientId = v.ClientId, InteractionDate = v.ViewedAt, Sno = v.Sno });
+
+        return SearchScopedInteractionsAsync(scoped, request, ct);
     }
 
     public async Task<IReadOnlyList<ProfileDetailDto>> CompareProfilesAsync(
@@ -413,12 +441,14 @@ public sealed class InteractionService(
         var sentRaw = await db.ProfileRequests.AsNoTracking()
             .Where(r => r.ProfileId == myId && r.IdActive == 1 && r.ClientActive == 1)
             .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Sno)
             .Take(50)
             .ToListAsync(ct);
 
         var receivedRaw = await db.ProfileRequests.AsNoTracking()
             .Where(r => r.ClientId == myId && r.IdActive == 1 && r.ClientActive == 1)
             .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Sno)
             .Take(50)
             .ToListAsync(ct);
 
@@ -456,8 +486,160 @@ public sealed class InteractionService(
         return (sent, received);
     }
 
+    private sealed class ScopedInteractionRow
+    {
+        public string ClientId { get; init; } = string.Empty;
+        public DateTime InteractionDate { get; init; }
+        public int Sno { get; init; }
+    }
+
+    private async Task<PagedResultDto<InteractionProfileItemDto>> SearchScopedInteractionsAsync(
+        IQueryable<ScopedInteractionRow> scoped,
+        SearchProfilesRequestDto request,
+        CancellationToken ct)
+    {
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 50);
+
+        var filteredProfiles = ApplySearchFilters(
+            db.Profiles.AsNoTracking().Where(p => p.Activation == "TRUE"),
+            request);
+
+        var joined =
+            from s in scoped
+            join p in filteredProfiles on s.ClientId equals p.Id
+            group s by s.ClientId into g
+            select new
+            {
+                ClientId = g.Key,
+                InteractionDate = g.Max(x => x.InteractionDate),
+                Sno = g.Max(x => x.Sno)
+            };
+
+        var totalCount = await joined.CountAsync(ct);
+        if (totalCount == 0)
+        {
+            return new PagedResultDto<InteractionProfileItemDto>([], 0, page, pageSize, 0);
+        }
+
+        var isAsc = string.Equals(request.Order, "asc", StringComparison.OrdinalIgnoreCase);
+        var ordered = isAsc
+            ? joined.OrderBy(x => x.InteractionDate).ThenBy(x => x.Sno)
+            : joined.OrderByDescending(x => x.InteractionDate).ThenByDescending(x => x.Sno);
+
+        var pageEntries = await ordered
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        var items = await HydrateInteractionProfilesAsync(
+            pageEntries.Select(e => (e.ClientId, (DateTime?)e.InteractionDate, (byte?)null)).ToList(),
+            ct);
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        return new PagedResultDto<InteractionProfileItemDto>(items, totalCount, page, pageSize, totalPages);
+    }
+
+    private static IQueryable<ProfileEntity> ApplySearchFilters(
+        IQueryable<ProfileEntity> query,
+        SearchProfilesRequestDto request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.ProfileId))
+        {
+            var targetId = request.ProfileId.Trim();
+            return query.Where(p => p.Id == targetId);
+        }
+
+        if (request.ReligionId.HasValue)
+        {
+            query = query.Where(p => p.ReligionId == request.ReligionId.Value);
+        }
+
+        if (request.CasteId.HasValue)
+        {
+            query = query.Where(p => p.CasteId == request.CasteId.Value);
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
+        if (request.AgeFrom is > 0)
+        {
+            var maxDob = today.AddYears(-request.AgeFrom.Value);
+            query = query.Where(p => p.Dob != null && p.Dob <= maxDob);
+        }
+
+        if (request.AgeTo is > 0)
+        {
+            var minDob = today.AddYears(-(request.AgeTo.Value + 1)).AddDays(1);
+            query = query.Where(p => p.Dob != null && p.Dob >= minDob);
+        }
+
+        if (request.HeightFrom.HasValue)
+        {
+            query = query.Where(p => p.HeightId >= request.HeightFrom.Value);
+        }
+
+        if (request.HeightTo.HasValue)
+        {
+            query = query.Where(p => p.HeightId <= request.HeightTo.Value);
+        }
+
+        if (request.MaritalStatusIds is { Count: > 0 })
+        {
+            query = query.Where(p => request.MaritalStatusIds.Contains(p.MaritalStatusId));
+        }
+
+        if (request.QualificationIds is { Count: > 0 })
+        {
+            query = query.Where(p => request.QualificationIds.Contains(p.QualificationId));
+        }
+
+        if (request.OccupationIds is { Count: > 0 })
+        {
+            query = query.Where(p => request.OccupationIds.Contains(p.OccupationId));
+        }
+
+        if (request.NativeDistrictIds is { Count: > 0 })
+        {
+            query = query.Where(p => request.NativeDistrictIds.Contains(p.NativeDistrictId));
+        }
+
+        if (request.WorkingPlaceId.HasValue)
+        {
+            query = query.Where(p => p.WorkingPlaceId == request.WorkingPlaceId.Value);
+        }
+
+        if (request.ForeignInterest.HasValue)
+        {
+            query = query.Where(p => p.ForeignInterest == request.ForeignInterest.Value);
+        }
+
+        if (request.IncomeFrom.HasValue)
+        {
+            query = query.Where(p => p.Income >= request.IncomeFrom.Value);
+        }
+
+        if (request.IncomeTo.HasValue)
+        {
+            query = query.Where(p => p.Income <= request.IncomeTo.Value);
+        }
+
+        if (request.HasPhoto.HasValue)
+        {
+            var photoFlag = request.HasPhoto.Value ? (short)1 : (short)0;
+            query = query.Where(p => p.HasPhoto == photoFlag);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.City))
+        {
+            var city = request.City.Trim();
+            query = query.Where(p => p.City == city || p.District == city);
+        }
+
+        return query;
+    }
+
     private async Task<IReadOnlyList<InteractionProfileItemDto>> HydrateInteractionProfilesAsync(
-        IReadOnlyList<(string OtherId, DateTime Date, byte? Reply)> entries,
+        IReadOnlyList<(string OtherId, DateTime? Date, byte? Reply)> entries,
         CancellationToken ct)
     {
         if (entries.Count == 0)
@@ -507,6 +689,8 @@ public sealed class InteractionService(
         var quals = await db.Qualifications.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
         var occs = await db.Occupations.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
         var natives = await db.NativeDistricts.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+        var gothrams = await db.Gothrams.AsNoTracking()
+            .ToDictionaryAsync(x => (x.CasteId, x.Id), x => x.Name, ct);
 
         var result = new List<InteractionProfileItemDto>();
         foreach (var entry in entries)
@@ -518,10 +702,19 @@ public sealed class InteractionService(
 
             var isProtected = !string.IsNullOrWhiteSpace(p.PhotoPassword);
             var hasPhoto = p.HasPhoto == 1;
+            var photos = !isProtected && hasPhoto
+                ? ProfileSearchService.ResolveProfilePhotosFromRoot(_uploadRoot, p.Id)
+                : [];
             var thumbUrl = !isProtected && hasPhoto && !string.IsNullOrWhiteSpace(_uploadRoot)
                 && File.Exists(Path.Combine(_uploadRoot, p.Id, "thumbnail.jpg"))
                     ? $"/uploads/{p.Id}/thumbnail.jpg"
-                    : null;
+                    : photos.FirstOrDefault();
+
+            var gothramName = p.Gothram;
+            if (byte.TryParse(p.Gothram, out var gid) && gothrams.TryGetValue((p.CasteId, gid), out var gName))
+            {
+                gothramName = gName;
+            }
 
             var summary = new ProfileSummaryDto(
                 p.Id,
@@ -534,7 +727,7 @@ public sealed class InteractionService(
                 heights.GetValueOrDefault(p.HeightId),
                 castes.GetValueOrDefault(p.CasteId),
                 p.SubCaste,
-                p.Gothram,
+                gothramName,
                 stars.GetValueOrDefault(p.StarId),
                 p.Padam,
                 !string.IsNullOrWhiteSpace(p.QualificationDetail)
@@ -548,9 +741,10 @@ public sealed class InteractionService(
                 natives.GetValueOrDefault(p.NativeDistrictId),
                 hasPhoto,
                 isProtected,
-                thumbUrl);
+                thumbUrl,
+                photos);
 
-            result.Add(new InteractionProfileItemDto(summary, entry.Date, entry.Reply));
+            result.Add(new InteractionProfileItemDto(summary, NormalizeLegacyDate(entry.Date), entry.Reply));
         }
 
         return result;
@@ -577,6 +771,11 @@ public sealed class InteractionService(
         }
         return age;
     }
+
+    private static readonly DateTime LegacySentinelCutoff = new(1970, 1, 1, 0, 0, 1);
+
+    private static DateTime? NormalizeLegacyDate(DateTime? value)
+        => value is null || value.Value <= LegacySentinelCutoff ? null : value;
 
     private static DateTime GetIstNow()
     {

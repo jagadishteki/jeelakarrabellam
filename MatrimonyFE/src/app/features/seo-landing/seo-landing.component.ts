@@ -4,6 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LookupService } from '../../core/services/lookup.service';
 import { ProfileSearchService } from '../../core/services/profile-search.service';
+import { AuthService } from '../../core/services/auth.service';
 import { PagedResult, ProfileSummary } from '../../core/models/profile.models';
 import { ProfileCardComponent } from '../../shared/components/profile-card/profile-card.component';
 
@@ -18,9 +19,11 @@ import { ProfileCardComponent } from '../../shared/components/profile-card/profi
         <h1 class="mt-2 font-serif text-3xl font-bold sm:text-4xl">{{ heading() }}</h1>
         <p class="mt-2 max-w-2xl text-sm text-brand-100">{{ subtitle() }}</p>
         <div class="mt-5 flex flex-wrap gap-3">
-          <a routerLink="/register" class="rounded-xl bg-gold-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-gold-400">
-            Register Free
-          </a>
+          @if (!auth.isAuthenticated()) {
+            <a routerLink="/register" class="rounded-xl bg-gold-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-gold-400">
+              Register Free
+            </a>
+          }
           <a routerLink="/search" [queryParams]="{ gender: genderFilter() || null, casteId: casteId() || null }"
              class="rounded-xl border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/20">
             Open Advanced Filters
@@ -59,6 +62,7 @@ export class SeoLandingComponent implements OnInit {
   private readonly metaService = inject(Meta);
   private readonly lookupService = inject(LookupService);
   private readonly searchService = inject(ProfileSearchService);
+  readonly auth = inject(AuthService);
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly heading = signal('Telugu Matrimony Profiles');

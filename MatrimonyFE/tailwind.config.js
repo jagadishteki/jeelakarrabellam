@@ -24,6 +24,17 @@ module.exports = {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         serif: ['"Playfair Display"', 'Georgia', 'serif'],
+      },
+      borderRadius: {
+        none: '0px',
+        sm: '0.0625rem',   // 1px (half of 2px)
+        DEFAULT: '0.125rem', // 2px (half of 4px)
+        md: '0.1875rem',   // 3px (half of 6px)
+        lg: '0.25rem',     // 4px (half of 8px)
+        xl: '0.375rem',    // 6px (half of 12px)
+        '2xl': '0.5rem',   // 8px (half of 16px)
+        '3xl': '0.75rem',  // 12px (half of 24px)
+        full: '9999px',
       }
     },
   },

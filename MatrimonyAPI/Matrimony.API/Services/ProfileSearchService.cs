@@ -59,6 +59,174 @@ public sealed class ProfileSearchService(
         }))!;
     }
 
+    public async Task<SidebarFeaturedProfilesResponseDto> GetSidebarFeaturedProfilesAsync(
+        string? viewerProfileId,
+        string? viewerGender,
+        string? requestedGender,
+        byte? requestedCasteId,
+        int limit = 10,
+        CancellationToken ct = default)
+    {
+        var effectiveLimit = Math.Clamp(limit, 1, 20);
+        string? targetGender = null;
+        byte? targetCasteId = null;
+
+        if (!string.IsNullOrWhiteSpace(viewerProfileId))
+        {
+            var viewer = await db.Profiles.AsNoTracking()
+                .Where(p => p.Id == viewerProfileId)
+                .Select(p => new { p.Gender, p.CasteId })
+                .FirstOrDefaultAsync(ct);
+
+            var resolvedViewerGender = !string.IsNullOrWhiteSpace(viewer?.Gender)
+                ? viewer.Gender
+                : viewerGender;
+
+            if (!string.IsNullOrWhiteSpace(resolvedViewerGender))
+            {
+                targetGender = resolvedViewerGender.Equals("M", StringComparison.OrdinalIgnoreCase) ? "F" : "M";
+            }
+
+            if (viewer is not null && viewer.CasteId > 0)
+            {
+                targetCasteId = viewer.CasteId;
+            }
+        }
+        else
+        {
+            var normalizedGender = requestedGender?.Trim().ToUpperInvariant();
+            if (normalizedGender is "M" or "F")
+            {
+                targetGender = normalizedGender;
+            }
+
+            if (requestedCasteId.HasValue && requestedCasteId.Value > 0)
+            {
+                targetCasteId = requestedCasteId.Value;
+            }
+        }
+
+        // Guests with no caste context reuse the cached global featured profiles.
+        if (!targetCasteId.HasValue)
+        {
+            var globalFeatured = await GetFeaturedProfilesAsync(ct);
+            IReadOnlyList<ProfileSummaryDto> globalItems = targetGender switch
+            {
+                "F" => globalFeatured.Brides.Take(effectiveLimit).ToList(),
+                "M" => globalFeatured.Grooms.Take(effectiveLimit).ToList(),
+                _ => globalFeatured.Brides
+                    .Concat(globalFeatured.Grooms)
+                    .Take(effectiveLimit)
+                    .ToList()
+            };
+
+            return new SidebarFeaturedProfilesResponseDto("Featured Profiles", false, globalItems);
+        }
+
+        var minDob = new DateOnly(1980, 1, 1);
+
+        // Mirrors legacy rlpCp.php check to decide between ccp_fp.php ("Featured Profiles")
+        // and the "Recently Logged" fallback when 3 or fewer featured profiles match.
+        var rlpBaseQuery = db.Profiles.AsNoTracking()
+            .Where(p => p.Activation == "TRUE"
+                && p.Verification == "TRUE"
+                && p.Hide == "FALSE"
+                && p.HasPhoto == 1
+                && p.Featured != 0
+                && p.Party != 2
+                && p.Contacted != 0
+                && p.PhotoPassword == ""
+                && p.Dob != null && p.Dob > minDob
+                && p.CasteId == targetCasteId.Value);
+
+        if (targetGender is "M" or "F")
+        {
+            rlpBaseQuery = rlpBaseQuery.Where(p => p.Gender == targetGender);
+        }
+
+        if (!string.IsNullOrWhiteSpace(viewerProfileId))
+        {
+            rlpBaseQuery = rlpBaseQuery.Where(p => p.Id != viewerProfileId);
+        }
+
+        var eligibleFeaturedCount = await rlpBaseQuery.CountAsync(ct);
+
+        if (eligibleFeaturedCount > 3)
+        {
+            // Mirrors legacy ccp_fp.php ("Featured Profiles")
+            var featuredQuery = db.Profiles.AsNoTracking()
+                .Where(p => p.Activation == "TRUE"
+                    && p.Verification == "TRUE"
+                    && p.Hide == "FALSE"
+                    && p.HasPhoto == 1
+                    && p.Featured != 0
+                    && p.Contacted == 1
+                    && p.PhotoPassword == ""
+                    && p.CasteId == targetCasteId.Value);
+
+            if (targetGender is "M" or "F")
+            {
+                featuredQuery = featuredQuery.Where(p => p.Gender == targetGender);
+            }
+
+            if (!string.IsNullOrWhiteSpace(viewerProfileId))
+            {
+                featuredQuery = featuredQuery.Where(p => p.Id != viewerProfileId);
+            }
+
+            var featuredRows = await ProjectSummary(featuredQuery.OrderByDescending(p => p.IdNo))
+                .Take(effectiveLimit)
+                .ToListAsync(ct);
+
+            var featuredMapped = await MapSummariesAsync(featuredRows, ct);
+            return new SidebarFeaturedProfilesResponseDto("Featured Profiles", false, featuredMapped);
+        }
+
+        // Mirrors legacy rlpCp.php fallback ("Recently Logged" ordered by login desc)
+        var recentRows = await ProjectSummary(
+                rlpBaseQuery
+                    .OrderByDescending(p => p.LastLoginDate)
+                    .ThenByDescending(p => p.IdNo))
+            .Take(effectiveLimit)
+            .ToListAsync(ct);
+
+        // If no fp != 0 profiles exist in this caste at all, fall back to recently logged
+        // active/verified same-caste profiles with unprotected photos.
+        if (recentRows.Count == 0)
+        {
+            var casteRecentQuery = db.Profiles.AsNoTracking()
+                .Where(p => p.Activation == "TRUE"
+                    && p.Verification == "TRUE"
+                    && p.Hide == "FALSE"
+                    && p.HasPhoto == 1
+                    && p.Party != 2
+                    && p.Contacted != 0
+                    && p.PhotoPassword == ""
+                    && p.Dob != null && p.Dob > minDob
+                    && p.CasteId == targetCasteId.Value);
+
+            if (targetGender is "M" or "F")
+            {
+                casteRecentQuery = casteRecentQuery.Where(p => p.Gender == targetGender);
+            }
+
+            if (!string.IsNullOrWhiteSpace(viewerProfileId))
+            {
+                casteRecentQuery = casteRecentQuery.Where(p => p.Id != viewerProfileId);
+            }
+
+            recentRows = await ProjectSummary(
+                    casteRecentQuery
+                        .OrderByDescending(p => p.LastLoginDate)
+                        .ThenByDescending(p => p.IdNo))
+                .Take(effectiveLimit)
+                .ToListAsync(ct);
+        }
+
+        var recentMapped = await MapSummariesAsync(recentRows, ct);
+        return new SidebarFeaturedProfilesResponseDto("Recently Logged", true, recentMapped);
+    }
+
     public async Task<PagedResultDto<ProfileSummaryDto>> SearchProfilesAsync(
         SearchProfilesRequestDto request,
         string? viewerGender,
@@ -392,7 +560,7 @@ public sealed class ProfileSearchService(
               <table style="border-collapse:collapse;width:100%;margin:16px 0;font-size:14px">
                 <tr><td style="padding:6px 0;color:#64748b">Profile ID</td><td style="padding:6px 0;font-weight:bold">{WebUtility.HtmlEncode(detail.Id)}</td></tr>
                 <tr><td style="padding:6px 0;color:#64748b">Name</td><td style="padding:6px 0;font-weight:bold">{WebUtility.HtmlEncode(detail.SurName)} {WebUtility.HtmlEncode(detail.Name)}</td></tr>
-                <tr><td style="padding:6px 0;color:#64748b">Age / Height</td><td style="padding:6px 0">{detail.AgeYears} yrs &middot; {WebUtility.HtmlEncode(detail.Height ?? "N/A")}</td></tr>
+                <tr><td style="padding:6px 0;color:#64748b">Age / Height</td><td style="padding:6px 0">{(detail.AgeYears.HasValue ? $"{detail.AgeYears} yrs" : "N/A")} &middot; {WebUtility.HtmlEncode(detail.Height ?? "N/A")}</td></tr>
                 <tr><td style="padding:6px 0;color:#64748b">Caste / Gothram</td><td style="padding:6px 0">{WebUtility.HtmlEncode(detail.Caste ?? "N/A")} &middot; {WebUtility.HtmlEncode(detail.Gothram)}</td></tr>
                 <tr><td style="padding:6px 0;color:#64748b">Education</td><td style="padding:6px 0">{WebUtility.HtmlEncode(detail.QualificationDetail)} ({WebUtility.HtmlEncode(detail.Qualification ?? "N/A")})</td></tr>
                 <tr><td style="padding:6px 0;color:#64748b">Occupation</td><td style="padding:6px 0">{WebUtility.HtmlEncode(detail.OccupationDetail)} ({WebUtility.HtmlEncode(detail.Occupation ?? "N/A")})</td></tr>
@@ -408,10 +576,13 @@ public sealed class ProfileSearchService(
             htmlBody,
             ct);
 
+        var smtpConfigured = !string.IsNullOrWhiteSpace(notificationOptions.Value.Smtp.Host);
         return (new ForwardProfileResponseDto(
             delivered
                 ? $"Profile {detail.Id} forwarded to {request.FriendEmail.Trim()}."
-                : $"Profile forward queued for {request.FriendEmail.Trim()} (SMTP not configured in this environment).",
+                : smtpConfigured
+                    ? $"Could not deliver email to {request.FriendEmail.Trim()}. Please check SMTP configuration/logs."
+                    : $"Profile forward queued for {request.FriendEmail.Trim()} (SMTP not configured in this environment).",
             delivered), null, StatusCodes.Status200OK);
     }
 
@@ -518,9 +689,10 @@ public sealed class ProfileSearchService(
         {
             var isProtected = !string.IsNullOrWhiteSpace(p.PhotoPassword);
             var hasPhoto = p.HasPhoto == 1;
+            var photos = !isProtected && hasPhoto ? ResolveProfilePhotos(p.Id) : [];
             var thumbUrl = !isProtected && hasPhoto && ThumbnailExists(p.Id)
                 ? $"/uploads/{p.Id}/thumbnail.jpg"
-                : null;
+                : photos.FirstOrDefault();
 
             var gothramName = p.Gothram;
             if (byte.TryParse(p.Gothram, out var gid) && gothrams.TryGetValue((p.CasteId, gid), out var gName))
@@ -553,7 +725,8 @@ public sealed class ProfileSearchService(
                 natives.GetValueOrDefault(p.NativeDistrictId),
                 hasPhoto,
                 isProtected,
-                thumbUrl);
+                thumbUrl,
+                photos);
         }).ToList();
     }
 
@@ -567,13 +740,16 @@ public sealed class ProfileSearchService(
     }
 
     private IReadOnlyList<string> ResolveProfilePhotos(string profileId)
+        => ResolveProfilePhotosFromRoot(_uploadRoot, profileId);
+
+    internal static IReadOnlyList<string> ResolveProfilePhotosFromRoot(string uploadRoot, string profileId)
     {
-        if (string.IsNullOrWhiteSpace(_uploadRoot))
+        if (string.IsNullOrWhiteSpace(uploadRoot))
         {
             return [];
         }
 
-        var dir = Path.Combine(_uploadRoot, profileId);
+        var dir = Path.Combine(uploadRoot, profileId);
         if (!Directory.Exists(dir))
         {
             return [];
@@ -582,17 +758,22 @@ public sealed class ProfileSearchService(
         var allowedExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
         var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "thumb.jpg", "Thumbs.db" };
 
-        var files = Directory.EnumerateFiles(dir)
+        var allImages = Directory.EnumerateFiles(dir)
             .Select(Path.GetFileName)
             .Where(name => !string.IsNullOrEmpty(name)
                 && !excluded.Contains(name)
                 && allowedExts.Contains(Path.GetExtension(name)))
-            .OrderBy(name => name!.StartsWith("thumbnail", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(name => name)
-            .Select(name => $"/uploads/{profileId}/{name}")
+            .Cast<string>()
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        return files;
+        // Prefer full-resolution images (e.g. jb196589_0.jpg) and avoid duplicating thumbnail*.jpg variants.
+        var fullSize = allImages
+            .Where(name => !name.StartsWith("thumbnail", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var selected = fullSize.Count > 0 ? fullSize : allImages;
+        return selected.Select(name => $"/uploads/{profileId}/{name}").ToList();
     }
 
     private static int? CalculateAge(DateOnly? dob)

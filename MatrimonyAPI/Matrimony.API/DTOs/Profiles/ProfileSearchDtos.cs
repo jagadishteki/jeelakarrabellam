@@ -23,12 +23,19 @@ public sealed record ProfileSummaryDto(
     string? NativeDistrict,
     bool HasPhoto,
     bool IsPhotoProtected,
-    string? ThumbnailUrl
+    string? ThumbnailUrl,
+    IReadOnlyList<string> PhotoUrls
 );
 
 public sealed record FeaturedProfilesResponseDto(
     IReadOnlyList<ProfileSummaryDto> Brides,
     IReadOnlyList<ProfileSummaryDto> Grooms
+);
+
+public sealed record SidebarFeaturedProfilesResponseDto(
+    string Title,
+    bool IsRecentlyLoggedFallback,
+    IReadOnlyList<ProfileSummaryDto> Items
 );
 
 public sealed record SearchProfilesRequestDto(

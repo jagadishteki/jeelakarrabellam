@@ -41,6 +41,8 @@ import { SubscriptionStatus } from '../../core/models/subscription.models';
               <div class="mt-2 flex flex-wrap gap-2">
                 @for (pid of s.unlockedProfileIds; track pid) {
                   <a [routerLink]="['/profiles', pid]"
+                     target="_blank"
+                     rel="noopener noreferrer"
                      class="rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700 hover:bg-brand-100">
                     {{ pid }}
                   </a>

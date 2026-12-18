@@ -72,6 +72,7 @@ public sealed class AuthService(
 
             var choices = verifiedProfiles
                 .OrderByDescending(p => p.CreatedDate)
+                .ThenByDescending(p => p.IdNo)
                 .Select(p => new LoginProfileChoiceDto(
                     p.Id,
                     p.SurName,

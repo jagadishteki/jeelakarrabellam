@@ -25,21 +25,33 @@ public sealed class NotificationSender(
             return false;
         }
 
+        var actualToEmail = toEmail;
+        var actualSubject = subject;
+        if (!string.IsNullOrWhiteSpace(smtp.OverrideToEmail))
+        {
+            actualToEmail = smtp.OverrideToEmail.Trim();
+            if (!string.Equals(actualToEmail, toEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                actualSubject = $"[DEV -> {toEmail.Trim()}] {subject}";
+            }
+        }
+
         try
         {
             using var message = new MailMessage
             {
                 From = new MailAddress(smtp.FromEmail, smtp.FromName),
-                Subject = subject,
+                Subject = actualSubject,
                 Body = htmlBody,
                 IsBodyHtml = true
             };
-            message.To.Add(toEmail);
+            message.To.Add(actualToEmail);
 
             using var client = new SmtpClient(smtp.Host, smtp.Port)
             {
                 EnableSsl = smtp.EnableSsl,
-                DeliveryMethod = SmtpDeliveryMethod.Network
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                UseDefaultCredentials = false
             };
 
             if (!string.IsNullOrWhiteSpace(smtp.Username))
@@ -48,11 +60,12 @@ public sealed class NotificationSender(
             }
 
             await client.SendMailAsync(message, ct);
+            logger.LogInformation("SMTP email delivered to {Email} (Subject: {Subject})", actualToEmail, actualSubject);
             return true;
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "SMTP send failed for {Email}", toEmail);
+            logger.LogWarning(ex, "SMTP send failed for {Email}", actualToEmail);
             return false;
         }
     }

@@ -7,7 +7,7 @@ import {
   ProfileInteractionStatus,
   ProfileRequestsResponse
 } from '../models/interaction.models';
-import { ProfileDetail } from '../models/profile.models';
+import { PagedResult, ProfileDetail, SearchProfilesRequest } from '../models/profile.models';
 
 @Injectable({ providedIn: 'root' })
 export class InteractionService {
@@ -20,6 +20,10 @@ export class InteractionService {
 
   getShortlist(): Observable<InteractionProfileItem[]> {
     return this.http.get<InteractionProfileItem[]>(`${this.baseUrl}/shortlist`);
+  }
+
+  searchShortlist(request: SearchProfilesRequest): Observable<PagedResult<InteractionProfileItem>> {
+    return this.http.post<PagedResult<InteractionProfileItem>>(`${this.baseUrl}/shortlist/search`, request);
   }
 
   addShortlist(targetId: string): Observable<{ message: string }> {
@@ -48,6 +52,10 @@ export class InteractionService {
 
   getViewed(): Observable<InteractionProfileItem[]> {
     return this.http.get<InteractionProfileItem[]>(`${this.baseUrl}/viewed`);
+  }
+
+  searchViewed(request: SearchProfilesRequest): Observable<PagedResult<InteractionProfileItem>> {
+    return this.http.post<PagedResult<InteractionProfileItem>>(`${this.baseUrl}/viewed/search`, request);
   }
 
   compareProfiles(ids: string[]): Observable<ProfileDetail[]> {

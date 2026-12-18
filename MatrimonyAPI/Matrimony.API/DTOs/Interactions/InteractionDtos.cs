@@ -5,7 +5,7 @@ namespace Matrimony.API.DTOs.Interactions;
 
 public sealed record InteractionProfileItemDto(
     ProfileSummaryDto Profile,
-    DateTime InteractionDate,
+    DateTime? InteractionDate,
     byte? ReplyStatus = null
 );
 

@@ -50,8 +50,6 @@ public sealed class ViewedProfileEntity
 [Table("tbl_history", Schema = "jeelakar_jb")]
 public sealed class HistoryEntity
 {
-    private static readonly DateTime LegacyScheduleDefault = new(1900, 1, 1);
-
     [Key]
     [Column("sno")]
     public int Sno { get; set; }
@@ -105,10 +103,10 @@ public sealed class HistoryEntity
     public short Priority { get; set; }
 
     [Column("schedule")]
-    public DateOnly Schedule { get; set; } = DateOnly.FromDateTime(LegacyScheduleDefault);
+    public DateOnly? Schedule { get; set; }
 
     [Column("lcd")]
-    public DateTime UpdatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 
     [Column("pair")]
     [MaxLength(20)]

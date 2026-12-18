@@ -1,45 +1,53 @@
 import { Component, OnInit, inject, signal, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LookupService } from '../../core/services/lookup.service';
 import { ProfileSearchService } from '../../core/services/profile-search.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AllLookups, CasteLookup } from '../../core/models/lookup.models';
-import { PagedResult, ProfileSummary, SearchProfilesRequest } from '../../core/models/profile.models';
+import {
+  PagedResult,
+  ProfileSummary,
+  SearchProfilesRequest,
+  SidebarFeaturedProfilesResponse
+} from '../../core/models/profile.models';
 import { ProfileCardComponent } from '../../shared/components/profile-card/profile-card.component';
+import { FeaturedProfilesSidebarComponent } from '../../shared/components/featured-profiles-sidebar/featured-profiles-sidebar.component';
 
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ProfileCardComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ProfileCardComponent, FeaturedProfilesSidebarComponent],
   template: `
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 class="font-serif text-3xl font-bold text-slate-900">Search Matches</h1>
-          <p class="mt-1 text-sm text-slate-500">
-            @if (auth.member(); as m) {
-              Showing {{ m.gender === 'M' ? 'Bride' : 'Groom' }} profiles matching your preferences.
-            } @else {
-              Browse verified Telugu matrimony profiles.
-            }
-          </p>
-        </div>
-
-        <form [formGroup]="idForm" (ngSubmit)="searchById()" class="flex items-center gap-2">
-          <input type="text" formControlName="profileId" placeholder="Search by JB ID (e.g. jb100576)"
-                 class="w-56 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none" />
-          <button type="submit"
-                  class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700">
-            Go
-          </button>
-        </form>
+      <div class="mb-6">
+        <h1 class="font-serif text-3xl font-bold text-slate-900">Search Matches</h1>
+        <p class="mt-1 text-sm text-slate-500">
+          @if (auth.member(); as m) {
+            Showing {{ m.gender === 'M' ? 'Bride' : 'Groom' }} profiles matching your preferences.
+          } @else {
+            Browse verified Telugu matrimony profiles.
+          }
+        </p>
       </div>
 
-      <div class="grid gap-8 lg:grid-cols-12">
-        <!-- Filters Sidebar -->
-        <aside class="lg:col-span-4 xl:col-span-3">
+      <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
+        <!-- Left Sidebar: Search by ID + Filters (25% width) -->
+        <aside class="space-y-4 lg:col-span-3">
+          <form [formGroup]="idForm" (ngSubmit)="searchById()"
+                class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <label class="label">Search by JB ID</label>
+            <div class="mt-2 flex items-center gap-2">
+              <input type="text" formControlName="profileId" placeholder="e.g. jb100576"
+                     class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-brand-500 focus:outline-none" />
+              <button type="submit" [disabled]="loading()"
+                      class="shrink-0 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-700 disabled:opacity-60">
+                Go
+              </button>
+            </div>
+          </form>
+
           <form [formGroup]="filterForm" (ngSubmit)="runSearch(1)"
                 class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="flex items-center justify-between">
@@ -208,8 +216,8 @@ import { ProfileCardComponent } from '../../shared/components/profile-card/profi
           </form>
         </aside>
 
-        <!-- Results Grid -->
-        <section class="lg:col-span-8 xl:col-span-9">
+        <!-- Results Column (Single Column, 50% width) -->
+        <section class="lg:col-span-6">
           @if (loading()) {
             <div class="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
               Searching matching profiles...
@@ -231,9 +239,9 @@ import { ProfileCardComponent } from '../../shared/components/profile-card/profi
                 <p class="mt-1 text-sm text-slate-500">Try broadening your age, caste, or income filters.</p>
               </div>
             } @else {
-              <div class="grid gap-5 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4">
                 @for (p of res.items; track p.id) {
-                  <app-profile-card [profile]="p" />
+                  <app-profile-card [profile]="p" variant="detailed" />
                 }
               </div>
 
@@ -256,6 +264,11 @@ import { ProfileCardComponent } from '../../shared/components/profile-card/profi
             }
           }
         </section>
+
+        <!-- Right Sidebar: Featured Profiles / Recently Logged (same-caste fallback like legacy advancedSearch) -->
+        <aside class="space-y-4 lg:col-span-3">
+          <app-featured-profiles-sidebar [sidebarFeatured]="sidebarFeatured()" [loading]="featuredLoading()" />
+        </aside>
       </div>
     </div>
   `,
@@ -278,6 +291,8 @@ export class SearchComponent implements OnInit {
   readonly results = signal<PagedResult<ProfileSummary> | null>(null);
   readonly loading = signal(false);
   readonly savedMsg = signal<string | null>(null);
+  readonly sidebarFeatured = signal<SidebarFeaturedProfilesResponse | null>(null);
+  readonly featuredLoading = signal(false);
 
   readonly idForm = this.fb.nonNullable.group({
     profileId: ['']
@@ -311,36 +326,51 @@ export class SearchComponent implements OnInit {
     const religionId = qp.get('religionId') ?? '';
     const casteId = qp.get('casteId') ?? '';
     const gender = qp.get('gender') ?? '';
+    const occupationId = qp.get('occupationId') ?? '';
     const profileId = qp.get('profileId') ?? '';
 
     if (profileId) {
       this.idForm.controls.profileId.setValue(profileId);
     }
 
-    this.filterForm.patchValue({ gender, religionId, casteId });
+    this.filterForm.patchValue({ gender, religionId, casteId, occupationId });
 
-    if (religionId) {
-      this.lookupService.getCastes(Number(religionId)).subscribe(c => {
-        this.castes.set(c);
-        this.filterForm.controls.casteId.setValue(casteId);
-      });
-    }
+    this.lookupService.getCastes(religionId ? Number(religionId) : undefined).subscribe(c => {
+      this.castes.set(c);
+      this.filterForm.controls.casteId.setValue(casteId);
+    });
 
     if (profileId) {
       this.searchById();
+      this.loadSidebarFeatured();
     } else {
       this.runSearch(1);
+      if (this.auth.isAuthenticated()) {
+        this.loadSidebarFeatured();
+      }
     }
+  }
+
+  loadSidebarFeatured(): void {
+    const v = this.filterForm.getRawValue();
+    this.featuredLoading.set(true);
+    this.searchService.getSidebarFeatured({
+      gender: !this.auth.isAuthenticated() ? (v.gender || undefined) : undefined,
+      casteId: !this.auth.isAuthenticated() && v.casteId ? Number(v.casteId) : undefined,
+      limit: 10
+    }).subscribe({
+      next: res => {
+        this.sidebarFeatured.set(res);
+        this.featuredLoading.set(false);
+      },
+      error: () => this.featuredLoading.set(false)
+    });
   }
 
   onReligionChange(): void {
     const rid = this.filterForm.controls.religionId.value;
     this.filterForm.controls.casteId.setValue('');
-    if (!rid) {
-      this.castes.set([]);
-      return;
-    }
-    this.lookupService.getCastes(Number(rid)).subscribe(c => this.castes.set(c));
+    this.lookupService.getCastes(rid ? Number(rid) : undefined).subscribe(c => this.castes.set(c));
   }
 
   toggleSelection(listSignal: ReturnType<typeof signal<number[]>>, id: number): void {
@@ -376,6 +406,10 @@ export class SearchComponent implements OnInit {
       },
       error: () => this.loading.set(false)
     });
+
+    if (page === 1 && !this.auth.isAuthenticated()) {
+      this.loadSidebarFeatured();
+    }
   }
 
   resetFilters(): void {
@@ -396,7 +430,7 @@ export class SearchComponent implements OnInit {
       order: 'desc'
     });
     this.selectedMs.set([]);
-    this.castes.set([]);
+    this.lookupService.getCastes().subscribe(c => this.castes.set(c));
     this.runSearch(1);
   }
 

@@ -20,11 +20,18 @@ export interface ProfileSummary {
   hasPhoto: boolean;
   isPhotoProtected: boolean;
   thumbnailUrl?: string | null;
+  photoUrls?: string[];
 }
 
 export interface FeaturedProfilesResponse {
   brides: ProfileSummary[];
   grooms: ProfileSummary[];
+}
+
+export interface SidebarFeaturedProfilesResponse {
+  title: string;
+  isRecentlyLoggedFallback: boolean;
+  items: ProfileSummary[];
 }
 
 export interface SearchProfilesRequest {

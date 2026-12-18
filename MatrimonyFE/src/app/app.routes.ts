@@ -2,9 +2,14 @@ import { Routes } from '@angular/router';
 import { HomeComponent } from './features/home/home.component';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
+import { quickSearchLookupsResolver } from './core/resolvers/quick-search-lookups.resolver';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
+  {
+    path: '',
+    component: HomeComponent,
+    resolve: { quickSearchLookups: quickSearchLookupsResolver }
+  },
   {
     path: 'search',
     loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent)

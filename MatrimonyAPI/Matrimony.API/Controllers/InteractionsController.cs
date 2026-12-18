@@ -25,6 +25,13 @@ public sealed class InteractionsController(IInteractionService interactionServic
     public async Task<ActionResult<IReadOnlyList<InteractionProfileItemDto>>> GetShortlist(CancellationToken ct)
         => Ok(await interactionService.GetShortlistedAsync(CurrentProfileId, ct));
 
+    [HttpPost("shortlist/search")]
+    [ProducesResponseType(typeof(PagedResultDto<InteractionProfileItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResultDto<InteractionProfileItemDto>>> SearchShortlist(
+        [FromBody] SearchProfilesRequestDto request,
+        CancellationToken ct)
+        => Ok(await interactionService.SearchShortlistedAsync(CurrentProfileId, request, ct));
+
     [HttpPost("shortlist/{targetId}")]
     public async Task<IActionResult> AddShortlist(string targetId, CancellationToken ct)
     {
@@ -81,6 +88,13 @@ public sealed class InteractionsController(IInteractionService interactionServic
     [ProducesResponseType(typeof(IReadOnlyList<InteractionProfileItemDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<InteractionProfileItemDto>>> GetViewed(CancellationToken ct)
         => Ok(await interactionService.GetViewedAsync(CurrentProfileId, ct));
+
+    [HttpPost("viewed/search")]
+    [ProducesResponseType(typeof(PagedResultDto<InteractionProfileItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResultDto<InteractionProfileItemDto>>> SearchViewed(
+        [FromBody] SearchProfilesRequestDto request,
+        CancellationToken ct)
+        => Ok(await interactionService.SearchViewedAsync(CurrentProfileId, request, ct));
 
     [HttpGet("compare")]
     [ProducesResponseType(typeof(IReadOnlyList<ProfileDetailDto>), StatusCodes.Status200OK)]

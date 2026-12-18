@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-about',
@@ -37,16 +38,25 @@ import { RouterLink } from '@angular/router';
       <div class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-700 p-6 text-white">
         <div>
           <h3 class="font-serif text-xl font-bold">Ready to Begin Your Search?</h3>
-          <p class="mt-1 text-sm text-brand-100">Register for free and explore verified Telugu profiles.</p>
+          <p class="mt-1 text-sm text-brand-100">
+            {{ auth.isAuthenticated() ? 'Explore verified Telugu profiles tailored to your preferences.' : 'Register for free and explore verified Telugu profiles.' }}
+          </p>
         </div>
-        <a routerLink="/register" class="rounded-xl bg-gold-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-gold-400">
-          Register Free
-        </a>
+        @if (!auth.isAuthenticated()) {
+          <a routerLink="/register" class="rounded-xl bg-gold-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-gold-400">
+            Register Free
+          </a>
+        } @else {
+          <a routerLink="/search" class="rounded-xl bg-gold-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-gold-400">
+            Browse Profiles
+          </a>
+        }
       </div>
     </div>
   `
 })
 export class AboutComponent {
+  readonly auth = inject(AuthService);
   readonly testimonials = [
     'I am so glad to get my life partner through jeelakarrabellam.com. Thank you so much for helping me find my perfect soulmate.',
     'I found my partner on jeelakarrabellam.com and found the platform most suitable for Telugu match finding.',

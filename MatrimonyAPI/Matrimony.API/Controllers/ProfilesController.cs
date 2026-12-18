@@ -15,6 +15,30 @@ public sealed class ProfilesController(IProfileSearchService searchService) : Co
     public async Task<ActionResult<FeaturedProfilesResponseDto>> GetFeatured(CancellationToken ct)
         => Ok(await searchService.GetFeaturedProfilesAsync(ct));
 
+    [HttpGet("featured/sidebar")]
+    [ProducesResponseType(typeof(SidebarFeaturedProfilesResponseDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SidebarFeaturedProfilesResponseDto>> GetSidebarFeatured(
+        [FromQuery] string? gender = null,
+        [FromQuery] byte? casteId = null,
+        [FromQuery] int limit = 10,
+        CancellationToken ct = default)
+    {
+        var viewerId = User.Identity?.IsAuthenticated == true
+            ? User.FindFirstValue(ClaimTypes.NameIdentifier)
+            : null;
+        var viewerGender = User.Identity?.IsAuthenticated == true
+            ? User.FindFirstValue("gender")
+            : null;
+
+        return Ok(await searchService.GetSidebarFeaturedProfilesAsync(
+            viewerId,
+            viewerGender,
+            gender,
+            casteId,
+            limit,
+            ct));
+    }
+
     [HttpGet("search")]
     [ProducesResponseType(typeof(PagedResultDto<ProfileSummaryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResultDto<ProfileSummaryDto>>> Search(

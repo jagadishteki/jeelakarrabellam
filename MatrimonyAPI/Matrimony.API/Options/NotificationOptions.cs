@@ -18,6 +18,7 @@ public sealed class SmtpOptions
     public string Password { get; set; } = string.Empty;
     public string FromEmail { get; set; } = "support@jeelakarrabellam.com";
     public string FromName { get; set; } = "Jeelakarrabellam Matrimony";
+    public string OverrideToEmail { get; set; } = string.Empty;
 }
 
 public sealed class SmsOptions

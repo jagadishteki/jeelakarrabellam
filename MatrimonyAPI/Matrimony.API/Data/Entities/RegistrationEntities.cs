@@ -89,5 +89,5 @@ public sealed class EmailVerificationEntity
     public string Type { get; set; } = string.Empty;
 
     [Column("datetime")]
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 }

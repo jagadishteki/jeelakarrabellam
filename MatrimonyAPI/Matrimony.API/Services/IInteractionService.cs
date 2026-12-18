@@ -8,6 +8,7 @@ public interface IInteractionService
     Task<ProfileInteractionStatusDto> GetInteractionStatusAsync(string myId, string targetId, CancellationToken ct = default);
 
     Task<IReadOnlyList<InteractionProfileItemDto>> GetShortlistedAsync(string myId, CancellationToken ct = default);
+    Task<PagedResultDto<InteractionProfileItemDto>> SearchShortlistedAsync(string myId, SearchProfilesRequestDto request, CancellationToken ct = default);
     Task<(bool Success, string? Error)> AddShortlistAsync(string myId, string myGender, string targetId, CancellationToken ct = default);
     Task<bool> RemoveShortlistAsync(string myId, string targetId, CancellationToken ct = default);
 
@@ -16,6 +17,7 @@ public interface IInteractionService
     Task<(bool Success, string? Error)> RespondInterestAsync(string myId, string targetId, string action, CancellationToken ct = default);
 
     Task<IReadOnlyList<InteractionProfileItemDto>> GetViewedAsync(string myId, CancellationToken ct = default);
+    Task<PagedResultDto<InteractionProfileItemDto>> SearchViewedAsync(string myId, SearchProfilesRequestDto request, CancellationToken ct = default);
     Task<IReadOnlyList<ProfileDetailDto>> CompareProfilesAsync(string myId, string myGender, IReadOnlyList<string> ids, CancellationToken ct = default);
 
     Task<(bool Success, string? Error)> ReportProfileAsync(string myId, string targetId, ReportProfileRequestDto request, CancellationToken ct = default);
