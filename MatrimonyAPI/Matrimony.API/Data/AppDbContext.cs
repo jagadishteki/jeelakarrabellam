@@ -14,8 +14,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<FeaturedProfileSlotEntity> FeaturedProfileSlots => Set<FeaturedProfileSlotEntity>();
     public DbSet<ShortlistedEntity> Shortlisted => Set<ShortlistedEntity>();
     public DbSet<ViewedProfileEntity> ViewedProfiles => Set<ViewedProfileEntity>();
-    public DbSet<HistoryEntity> History => Set<HistoryEntity>();
-    public DbSet<ProfileRequestEntity> ProfileRequests => Set<ProfileRequestEntity>();
     public DbSet<ProfileReportEntity> ProfileReports => Set<ProfileReportEntity>();
     public DbSet<ConsultantEntity> Consultants => Set<ConsultantEntity>();
     public DbSet<StaffActivityEntity> StaffActivities => Set<StaffActivityEntity>();

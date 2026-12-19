@@ -8,8 +8,7 @@ import { InteractionService } from '../../core/services/interaction.service';
 import { SubscriptionService } from '../../core/services/subscription.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ProfileDetail } from '../../core/models/profile.models';
-import { ProfileInteractionStatus } from '../../core/models/interaction.models';
-import { HoroscopeCompatibility, UnlockedContact } from '../../core/models/subscription.models';
+import { UnlockedContact } from '../../core/models/subscription.models';
 
 @Component({
   selector: 'app-profile-detail',
@@ -121,6 +120,9 @@ import { HoroscopeCompatibility, UnlockedContact } from '../../core/models/subsc
                     @if (p.isVerified) {
                       <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">Verified</span>
                     }
+                    @if (unlockedContact()) {
+                      <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Unlocked</span>
+                    }
                   </div>
                 </div>
 
@@ -145,126 +147,67 @@ import { HoroscopeCompatibility, UnlockedContact } from '../../core/models/subsc
                 </dl>
 
                 @if (canInteract(p.id)) {
-                  <div class="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4 print:hidden">
-                    @if (status()?.isShortlisted) {
-                      <button type="button" (click)="toggleShortlist(p.id)"
-                              class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100">
-                        Shortlisted &#10003;
-                      </button>
-                    } @else {
-                      <button type="button" (click)="toggleShortlist(p.id)"
-                              class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                        + Shortlist
-                      </button>
-                    }
-
-                    @if (status()?.interestStatus === 'none') {
-                      <button type="button" (click)="sendInterest(p.id)"
-                              class="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow hover:bg-brand-700">
-                        Express Interest
-                      </button>
-                    } @else if (status()?.interestStatus === 'sent') {
-                      <span class="rounded-xl bg-brand-50 px-4 py-2 text-xs font-bold text-brand-700">
-                        Interest Sent
-                      </span>
-                    } @else if (status()?.interestStatus === 'received') {
-                      <button type="button" (click)="respondInterest(p.id, 'accept')"
-                              class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
-                        Accept Interest
-                      </button>
-                      <button type="button" (click)="respondInterest(p.id, 'decline')"
-                              class="rounded-xl border border-red-200 px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
-                        Decline
-                      </button>
-                    } @else if (status()?.interestStatus === 'accepted') {
-                      <span class="rounded-xl bg-emerald-100 px-4 py-2 text-xs font-bold text-emerald-800">
-                        Interest Accepted
-                      </span>
-                    } @else if (status()?.interestStatus === 'declined') {
-                      <span class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-600">
-                        Interest Declined
-                      </span>
-                    }
-
-                    <div class="flex items-center gap-1.5">
-                      <select [(ngModel)]="selectedRequestType"
-                              class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs">
-                        <option [ngValue]="1">Request Photo</option>
-                        <option [ngValue]="2">Request Horoscope</option>
-                        <option [ngValue]="3">Request Occupation</option>
-                        <option [ngValue]="4">Request Family</option>
-                        <option [ngValue]="5">Request Property</option>
-                      </select>
-                      <button type="button" (click)="sendDetailRequest(p.id)"
-                              class="rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100">
-                        Send
-                      </button>
+                  @if (checkingUnlock()) {
+                    <div class="mt-6 border-t border-slate-100 pt-4 text-xs text-slate-500 print:hidden">
+                      Checking contact status...
                     </div>
-
-                    <button type="button" (click)="unlockContact(p.id)" [disabled]="unlockingContact()"
-                            class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow hover:bg-emerald-700 disabled:opacity-60">
-                      {{ unlockingContact() ? 'Checking Quota...' : 'View Contact Details' }}
-                    </button>
-
-                    <button type="button" (click)="showReportBox.set(!showReportBox())"
-                            class="ml-auto text-xs font-semibold text-red-600 hover:underline">
-                      Report Profile
-                    </button>
-                  </div>
-
-                  @if (compatibility(); as comp) {
-                    <div class="mt-3 rounded-xl px-4 py-2.5 text-xs font-semibold"
-                         [class.bg-emerald-50]="comp.isCompatible" [class.text-emerald-800]="comp.isCompatible"
-                         [class.bg-slate-100]="!comp.isCompatible" [class.text-slate-700]="!comp.isCompatible">
-                      Horoscope Compatibility: {{ comp.message }}
-                      @if (comp.brideStarPadam && comp.groomStarPadam) {
-                        <span class="ml-1 opacity-75">(Bride {{ comp.brideStarPadam }} / Groom {{ comp.groomStarPadam }})</span>
-                      }
-                    </div>
-                  }
-
-                  @if (unlockedContact(); as c) {
-                    <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
-                      <div class="flex items-center justify-between">
-                        <h3 class="font-bold text-emerald-900">Contact Details Unlocked</h3>
-                        <span class="font-semibold text-emerald-700">Remaining Quota: {{ c.remainingQuota }}</span>
+                  } @else {
+                    @if (unlockedContact(); as c) {
+                      <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <h3 class="font-bold text-emerald-900">Contact Details Unlocked</h3>
+                          <div class="flex items-center gap-3">
+                            <span class="font-semibold text-emerald-700">Remaining Quota: {{ c.remainingQuota }}</span>
+                            <button type="button" (click)="showReportBox.set(!showReportBox())"
+                                    class="font-semibold text-red-600 hover:underline print:hidden">
+                              Report Profile
+                            </button>
+                          </div>
+                        </div>
+                        <dl class="mt-2 grid gap-2 sm:grid-cols-2">
+                          <div><dt class="text-slate-500">Primary Cell</dt><dd class="font-bold text-slate-900">+91 {{ c.cell1 || '-' }} ({{ c.cell1Verified ? 'Verified' : 'Unverified' }})</dd></div>
+                          @if (c.cell2) {
+                            <div><dt class="text-slate-500">Alternate Cell</dt><dd class="font-bold text-slate-900">+91 {{ c.cell2 }} ({{ c.cell2Verified ? 'Verified' : 'Unverified' }})</dd></div>
+                          }
+                          @if (c.phone1 || c.phone2) {
+                            <div><dt class="text-slate-500">Landline</dt><dd class="font-bold text-slate-900">{{ c.phone1 }} {{ c.phone2 }}</dd></div>
+                          }
+                          <div><dt class="text-slate-500">Email 1</dt><dd class="font-bold text-slate-900">{{ c.email1 || '-' }}</dd></div>
+                          @if (c.email2) {
+                            <div><dt class="text-slate-500">Email 2</dt><dd class="font-bold text-slate-900">{{ c.email2 }}</dd></div>
+                          }
+                          @if (c.address) {
+                            <div class="sm:col-span-2"><dt class="text-slate-500">Address</dt><dd class="font-semibold text-slate-800">{{ c.address }}</dd></div>
+                          }
+                        </dl>
                       </div>
-                      <dl class="mt-2 grid gap-2 sm:grid-cols-2">
-                        <div><dt class="text-slate-500">Primary Cell</dt><dd class="font-bold text-slate-900">+91 {{ c.cell1 || '-' }} ({{ c.cell1Verified ? 'Verified' : 'Unverified' }})</dd></div>
-                        @if (c.cell2) {
-                          <div><dt class="text-slate-500">Alternate Cell</dt><dd class="font-bold text-slate-900">+91 {{ c.cell2 }} ({{ c.cell2Verified ? 'Verified' : 'Unverified' }})</dd></div>
-                        }
-                        @if (c.phone1 || c.phone2) {
-                          <div><dt class="text-slate-500">Landline</dt><dd class="font-bold text-slate-900">{{ c.phone1 }} {{ c.phone2 }}</dd></div>
-                        }
-                        <div><dt class="text-slate-500">Email 1</dt><dd class="font-bold text-slate-900">{{ c.email1 || '-' }}</dd></div>
-                        @if (c.email2) {
-                          <div><dt class="text-slate-500">Email 2</dt><dd class="font-bold text-slate-900">{{ c.email2 }}</dd></div>
-                        }
-                        @if (c.address) {
-                          <div class="sm:col-span-2"><dt class="text-slate-500">Address</dt><dd class="font-semibold text-slate-800">{{ c.address }}</dd></div>
-                        }
-                      </dl>
-                    </div>
-                  }
 
-                  @if (showReportBox()) {
-                    <div class="mt-4 rounded-xl border border-red-200 bg-red-50/50 p-4 print:hidden">
-                      <p class="text-xs font-bold text-red-800">Report {{ p.id }}</p>
-                      <div class="mt-2 flex flex-wrap gap-2">
-                        <select [(ngModel)]="reportType" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
-                          <option value="Married">Already Married</option>
-                          <option value="Wrong Details">Wrong Details</option>
-                          <option value="Misuse">Fake / Misuse</option>
-                        </select>
-                        <input type="text" [(ngModel)]="reportRemark" placeholder="Optional details"
-                               class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
-                        <button type="button" (click)="submitReport(p.id)"
-                                class="rounded-lg bg-red-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-700">
-                          Submit Report
+                      @if (showReportBox()) {
+                        <div class="mt-4 rounded-xl border border-red-200 bg-red-50/50 p-4 print:hidden">
+                          <p class="text-xs font-bold text-red-800">Report {{ p.id }}</p>
+                          <div class="mt-2 flex flex-wrap gap-2">
+                            <select [(ngModel)]="reportType" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                              <option value="Married">Already Married</option>
+                              <option value="Wrong Details">Wrong Details</option>
+                              <option value="Misuse">Fake / Misuse</option>
+                            </select>
+                            <input type="text" [(ngModel)]="reportRemark" placeholder="Optional details"
+                                   class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
+                            <button type="button" (click)="submitReport(p.id)"
+                                    class="rounded-lg bg-red-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-700">
+                              Submit Report
+                            </button>
+                          </div>
+                        </div>
+                      }
+                    } @else {
+                      <div class="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4 print:hidden">
+                        <button type="button" (click)="unlockContact(p.id)" [disabled]="unlockingContact()"
+                                class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow hover:bg-emerald-700 disabled:opacity-60">
+                          {{ unlockingContact() ? 'Checking Quota...' : 'View Contact Details' }}
                         </button>
                       </div>
-                    </div>
+                    }
                   }
                 }
               </div>
@@ -666,10 +609,9 @@ export class ProfileDetailComponent implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly loading = signal(true);
+  readonly checkingUnlock = signal(false);
   readonly unlockingContact = signal(false);
   readonly profile = signal<ProfileDetail | null>(null);
-  readonly status = signal<ProfileInteractionStatus | null>(null);
-  readonly compatibility = signal<HoroscopeCompatibility | null>(null);
   readonly unlockedContact = signal<UnlockedContact | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly actionMsg = signal<string | null>(null);
@@ -680,7 +622,6 @@ export class ProfileDetailComponent implements OnInit {
   readonly forwardErr = signal<string | null>(null);
   readonly selectedPhotoIndex = signal(0);
 
-  selectedRequestType = 1;
   reportType = 'Married';
   reportRemark = '';
   fwdSenderName = '';
@@ -700,7 +641,7 @@ export class ProfileDetailComponent implements OnInit {
         this.profile.set(detail);
         this.loading.set(false);
         if (this.canInteract(detail.id)) {
-          this.loadStatus(detail.id);
+          this.checkAndLoadUnlockedContact(detail.id);
         }
       },
       error: err => {
@@ -713,57 +654,6 @@ export class ProfileDetailComponent implements OnInit {
   canInteract(targetId: string): boolean {
     const me = this.auth.member();
     return !!me && me.id.toLowerCase() !== targetId.toLowerCase();
-  }
-
-  toggleShortlist(id: string): void {
-    this.clearAlerts();
-    if (this.status()?.isShortlisted) {
-      this.interactionService.removeShortlist(id).subscribe({
-        next: res => {
-          this.actionMsg.set(res.message);
-          this.loadStatus(id);
-        },
-        error: err => this.actionErr.set(err?.error?.detail || 'Could not update shortlist.')
-      });
-    } else {
-      this.interactionService.addShortlist(id).subscribe({
-        next: res => {
-          this.actionMsg.set(res.message);
-          this.loadStatus(id);
-        },
-        error: err => this.actionErr.set(err?.error?.detail || 'Could not shortlist.')
-      });
-    }
-  }
-
-  sendInterest(id: string): void {
-    this.clearAlerts();
-    this.interactionService.expressInterest(id).subscribe({
-      next: res => {
-        this.actionMsg.set(res.message);
-        this.loadStatus(id);
-      },
-      error: err => this.actionErr.set(err?.error?.detail || 'Could not express interest.')
-    });
-  }
-
-  respondInterest(id: string, action: 'accept' | 'decline'): void {
-    this.clearAlerts();
-    this.interactionService.respondInterest(id, action).subscribe({
-      next: res => {
-        this.actionMsg.set(res.message);
-        this.loadStatus(id);
-      },
-      error: err => this.actionErr.set(err?.error?.detail || 'Action failed.')
-    });
-  }
-
-  sendDetailRequest(id: string): void {
-    this.clearAlerts();
-    this.interactionService.sendRequest(id, Number(this.selectedRequestType)).subscribe({
-      next: res => this.actionMsg.set(res.message),
-      error: err => this.actionErr.set(err?.error?.detail || 'Could not send request.')
-    });
   }
 
   submitReport(id: string): void {
@@ -889,9 +779,31 @@ export class ProfileDetailComponent implements OnInit {
     });
   }
 
-  private loadStatus(id: string): void {
-    this.interactionService.getStatus(id).subscribe(st => this.status.set(st));
-    this.subscriptionService.checkCompatibility(id).subscribe(c => this.compatibility.set(c));
+  private checkAndLoadUnlockedContact(id: string): void {
+    this.checkingUnlock.set(true);
+    this.subscriptionService.getMySubscription().subscribe({
+      next: sub => {
+        const isUnlocked = (sub.unlockedProfileIds ?? []).some(
+          pid => pid.toLowerCase() === id.toLowerCase()
+        );
+        if (!isUnlocked) {
+          this.checkingUnlock.set(false);
+          return;
+        }
+        this.subscriptionService.unlockContact(id).subscribe({
+          next: contact => {
+            this.unlockedContact.set(contact);
+            this.checkingUnlock.set(false);
+          },
+          error: () => {
+            this.checkingUnlock.set(false);
+          }
+        });
+      },
+      error: () => {
+        this.checkingUnlock.set(false);
+      }
+    });
   }
 
   unlockContact(id: string): void {

@@ -230,6 +230,7 @@ public sealed class ProfileSearchService(
     public async Task<PagedResultDto<ProfileSummaryDto>> SearchProfilesAsync(
         SearchProfilesRequestDto request,
         string? viewerGender,
+        string? viewerProfileId = null,
         CancellationToken ct = default)
     {
         var page = Math.Max(1, request.Page);
@@ -387,7 +388,7 @@ public sealed class ProfileSearchService(
                 .ToListAsync(ct);
         }
 
-        var summaries = await MapSummariesAsync(projections, ct);
+        var summaries = await MapSummariesAsync(projections, ct, viewerProfileId);
         var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
 
         return new PagedResultDto<ProfileSummaryDto>(summaries, totalCount, page, pageSize, totalPages);
@@ -439,6 +440,10 @@ public sealed class ProfileSearchService(
 
         var isPhotoProtected = !string.IsNullOrWhiteSpace(p.PhotoPassword);
         var photos = isPhotoProtected ? [] : ResolveProfilePhotos(p.Id);
+        var hasPhoto = p.HasPhoto == 1 || photos.Count > 0;
+        var thumbnailUrl = !isPhotoProtected && hasPhoto && ThumbnailExists(p.Id)
+            ? $"/uploads/{p.Id}/thumbnail.jpg"
+            : photos.FirstOrDefault();
         var age = CalculateAge(p.Dob);
 
         var detail = new ProfileDetailDto(
@@ -502,9 +507,10 @@ public sealed class ProfileSearchService(
             p.State,
             p.Country,
             p.Verification == "TRUE",
-            p.HasPhoto == 1 || photos.Count > 0,
+            hasPhoto,
             isPhotoProtected,
-            photos);
+            photos,
+            thumbnailUrl);
 
         return (detail, null, StatusCodes.Status200OK);
     }
@@ -668,11 +674,23 @@ public sealed class ProfileSearchService(
 
     private async Task<IReadOnlyList<ProfileSummaryDto>> MapSummariesAsync(
         IReadOnlyList<ProfileSummaryProjection> profiles,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? viewerProfileId = null)
     {
         if (profiles.Count == 0)
         {
             return [];
+        }
+
+        var unlockedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(viewerProfileId))
+        {
+            var profileIds = profiles.Select(p => p.Id).Distinct().ToList();
+            var unlockedList = await db.ViewedProfiles.AsNoTracking()
+                .Where(v => v.ProfileId == viewerProfileId && profileIds.Contains(v.ClientId))
+                .Select(v => v.ClientId)
+                .ToListAsync(ct);
+            unlockedIds = unlockedList.ToHashSet(StringComparer.OrdinalIgnoreCase);
         }
 
         var castes = await db.Castes.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
@@ -726,7 +744,8 @@ public sealed class ProfileSearchService(
                 hasPhoto,
                 isProtected,
                 thumbUrl,
-                photos);
+                photos,
+                unlockedIds.Contains(p.Id));
         }).ToList();
     }
 

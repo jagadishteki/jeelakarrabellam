@@ -451,17 +451,11 @@ public sealed partial class MyProfileService(
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE [jeelakar_jb].[tbl_paidmembers] SET [status] = 1 WHERE [id] = {profileId}", ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE [jeelakar_jb].[tbl_history] SET [conclusion] = 3 WHERE [id] = {profileId} OR [client] = {profileId}", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE [jeelakar_jb].[tbl_pendingwork] SET [pending] = 0 WHERE [id] = {profileId}", ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE [jeelakar_jb].[tbl_shortlisted] SET [idAct] = 0 WHERE [id] = {profileId}", ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE [jeelakar_jb].[tbl_shortlisted] SET [clientAct] = 0 WHERE [client] = {profileId}", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE [jeelakar_jb].[tbl_requests] SET [idAct] = 0 WHERE [id] = {profileId}", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE [jeelakar_jb].[tbl_requests] SET [clientAct] = 0 WHERE [client] = {profileId}", ct);
 
         await tx.CommitAsync(ct);
         return (true, null);

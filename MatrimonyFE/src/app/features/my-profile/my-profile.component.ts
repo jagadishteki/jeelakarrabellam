@@ -38,6 +38,8 @@ import { MyProfile, PhotoItem } from '../../core/models/my-profile.models';
                 [class.tab-active]="activeTab() === 'photos'">Photos &amp; Lock</button>
         <button type="button" (click)="activeTab.set('privacy')" class="tab-btn"
                 [class.tab-active]="activeTab() === 'privacy'">Privacy &amp; Account</button>
+        <button type="button" (click)="activeTab.set('password')" class="tab-btn"
+                [class.tab-active]="activeTab() === 'password'">Change Password</button>
       </div>
 
       @if (statusMsg()) {
@@ -59,213 +61,216 @@ import { MyProfile, PhotoItem } from '../../core/models/my-profile.models';
         @if (activeTab() === 'edit') {
           <form [formGroup]="editForm" (ngSubmit)="saveProfile()"
                 class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <div class="grid gap-4 sm:grid-cols-3">
-              <div><label class="label">Sur Name *</label><input type="text" formControlName="surName" class="input" /></div>
-              <div><label class="label">Name *</label><input type="text" formControlName="name" class="input" /></div>
-              <div>
-                <label class="label">Gender</label>
-                <select formControlName="gender" class="input">
-                  <option value="M">Male</option>
-                  <option value="F">Female</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-4">
-              <div><label class="label">DOB *</label><input type="date" formControlName="dob" class="input" /></div>
-              <div>
-                <label class="label">Marital Status *</label>
-                <select formControlName="maritalStatusId" class="input">
-                  @for (ms of lookups()?.maritalStatuses ?? []; track ms.id) {
-                    <option [value]="ms.id">{{ ms.name }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="label">Height *</label>
-                <select formControlName="heightId" class="input">
-                  @for (h of lookups()?.heights ?? []; track h.id) {
-                    <option [value]="h.id">{{ h.name }}</option>
-                  }
-                </select>
-              </div>
-              <div><label class="label">Weight (kg)</label><input type="text" formControlName="weight" maxlength="2" class="input" /></div>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-4">
-              <div>
-                <label class="label">Complexion *</label>
-                <select formControlName="complexionId" class="input">
-                  @for (c of lookups()?.complexions ?? []; track c.id) {
-                    <option [value]="c.id">{{ c.name }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="label">Body Type *</label>
-                <select formControlName="bodyTypeId" class="input">
-                  @for (b of lookups()?.bodyTypes ?? []; track b.id) {
-                    <option [value]="b.id">{{ b.name }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="label">Physical Status</label>
-                <select formControlName="physicalStatus" class="input">
-                  <option [value]="1">Normal</option>
-                  <option [value]="2">PHC</option>
-                </select>
-              </div>
-              <div>
-                <label class="label">Posted By *</label>
-                <select formControlName="postedById" class="input">
-                  @for (pb of lookups()?.postedByOptions ?? []; track pb.id) {
-                    <option [value]="pb.id">{{ pb.name }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-
-            <div class="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-4">
-              <div>
-                <label class="label">Religion *</label>
-                <select formControlName="religionId" (change)="onReligionChange()" class="input">
-                  @for (r of lookups()?.religions ?? []; track r.id) {
-                    <option [value]="r.id">{{ r.name }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="label">Caste *</label>
-                <select formControlName="casteId" (change)="onCasteChange()" class="input">
-                  @for (c of castes(); track c.id) {
-                    <option [value]="c.id">{{ c.name }}</option>
-                  }
-                </select>
-              </div>
-              <div><label class="label">Sub Caste</label><input type="text" formControlName="subCaste" class="input" /></div>
-              <div>
-                <label class="label">Gothram</label>
-                @if (gothrams().length > 0) {
-                  <select formControlName="gothram" class="input">
-                    <option value="">Select</option>
-                    @for (g of gothrams(); track g.id) {
-                      <option [value]="g.id">{{ g.name }}</option>
+            <div>
+              <h2 class="section-heading">Basic &amp; Personal Details</h2>
+              <div class="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                <div class="field-row"><label class="field-label">Sur Name *</label><input type="text" formControlName="surName" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">Name *</label><input type="text" formControlName="name" class="field-input" /></div>
+                <div class="field-row">
+                  <label class="field-label">Gender</label>
+                  <select formControlName="gender" class="field-input">
+                    <option value="M">Male</option>
+                    <option value="F">Female</option>
+                  </select>
+                </div>
+                <div class="field-row"><label class="field-label">DOB *</label><input type="date" formControlName="dob" class="field-input" /></div>
+                <div class="field-row">
+                  <label class="field-label">Marital Status *</label>
+                  <select formControlName="maritalStatusId" class="field-input">
+                    @for (ms of lookups()?.maritalStatuses ?? []; track ms.id) {
+                      <option [value]="ms.id">{{ ms.name }}</option>
                     }
                   </select>
-                } @else {
-                  <input type="text" formControlName="gothram" class="input" />
-                }
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Height *</label>
+                  <select formControlName="heightId" class="field-input">
+                    @for (h of lookups()?.heights ?? []; track h.id) {
+                      <option [value]="h.id">{{ h.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row"><label class="field-label">Weight (kg)</label><input type="text" formControlName="weight" maxlength="2" class="field-input" /></div>
+                <div class="field-row">
+                  <label class="field-label">Complexion *</label>
+                  <select formControlName="complexionId" class="field-input">
+                    @for (c of lookups()?.complexions ?? []; track c.id) {
+                      <option [value]="c.id">{{ c.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Body Type *</label>
+                  <select formControlName="bodyTypeId" class="field-input">
+                    @for (b of lookups()?.bodyTypes ?? []; track b.id) {
+                      <option [value]="b.id">{{ b.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Physical Status</label>
+                  <select formControlName="physicalStatus" class="field-input">
+                    <option [value]="1">Normal</option>
+                    <option [value]="2">PHC</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Posted By *</label>
+                  <select formControlName="postedById" class="field-input">
+                    @for (pb of lookups()?.postedByOptions ?? []; track pb.id) {
+                      <option [value]="pb.id">{{ pb.name }}</option>
+                    }
+                  </select>
+                </div>
               </div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-4">
-              <div>
-                <label class="label">Star</label>
-                <select formControlName="starId" class="input">
-                  <option [value]="0">Select</option>
-                  @for (s of lookups()?.stars ?? []; track s.id) {
-                    <option [value]="s.id">{{ s.name }}</option>
+            <div class="border-t border-slate-100 pt-5">
+              <h2 class="section-heading">Religion, Caste &amp; Horoscope</h2>
+              <div class="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                <div class="field-row">
+                  <label class="field-label">Religion *</label>
+                  <select formControlName="religionId" (change)="onReligionChange()" class="field-input">
+                    @for (r of lookups()?.religions ?? []; track r.id) {
+                      <option [value]="r.id">{{ r.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Caste *</label>
+                  <select formControlName="casteId" (change)="onCasteChange()" class="field-input">
+                    @for (c of castes(); track c.id) {
+                      <option [value]="c.id">{{ c.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row"><label class="field-label">Sub Caste</label><input type="text" formControlName="subCaste" class="field-input" /></div>
+                <div class="field-row">
+                  <label class="field-label">Gothram</label>
+                  @if (gothrams().length > 0) {
+                    <select formControlName="gothram" class="field-input">
+                      <option value="">Select</option>
+                      @for (g of gothrams(); track g.id) {
+                        <option [value]="g.id">{{ g.name }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <input type="text" formControlName="gothram" class="field-input" />
                   }
-                </select>
-              </div>
-              <div>
-                <label class="label">Padam</label>
-                <select formControlName="padam" class="input">
-                  <option value="">Select</option>
-                  @for (p of lookups()?.padams ?? []; track p.id) {
-                    <option [value]="p.name">{{ p.name }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="label">Rasi</label>
-                <select formControlName="rasiId" class="input">
-                  <option [value]="0">Select</option>
-                  @for (r of lookups()?.rasis ?? []; track r.id) {
-                    <option [value]="r.id">{{ r.name }}</option>
-                  }
-                </select>
-              </div>
-              <div><label class="label">Birth Time</label><input type="text" formControlName="birthTime" class="input" /></div>
-            </div>
-
-            <div class="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-4">
-              <div>
-                <label class="label">Qualification *</label>
-                <select formControlName="qualificationId" class="input">
-                  @for (q of lookups()?.qualifications ?? []; track q.id) {
-                    <option [value]="q.id">{{ q.name }}</option>
-                  }
-                </select>
-              </div>
-              <div><label class="label">Qual. Detail</label><input type="text" formControlName="qualificationDetail" class="input" /></div>
-              <div>
-                <label class="label">Occupation *</label>
-                <select formControlName="occupationId" class="input">
-                  @for (o of lookups()?.occupations ?? []; track o.id) {
-                    <option [value]="o.id">{{ o.name }}</option>
-                  }
-                </select>
-              </div>
-              <div><label class="label">Occ. Detail</label><input type="text" formControlName="occupationDetail" class="input" /></div>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-4">
-              <div><label class="label">Income</label><input type="number" formControlName="income" class="input" /></div>
-              <div>
-                <label class="label">Working Place</label>
-                <select formControlName="workingPlaceId" class="input">
-                  <option [value]="0">India</option>
-                  <option [value]="1">Abroad</option>
-                </select>
-              </div>
-              <div>
-                <label class="label">Native Place *</label>
-                <select formControlName="nativeDistrictId" class="input">
-                  @for (d of lookups()?.districts ?? []; track d.id) {
-                    <option [value]="d.id">{{ d.name }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="label">Foreign Matches</label>
-                <select formControlName="foreignInterest" class="input">
-                  <option [value]="0">Not Interested</option>
-                  <option [value]="1">Interested</option>
-                </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Star</label>
+                  <select formControlName="starId" class="field-input">
+                    <option [value]="0">Select</option>
+                    @for (s of lookups()?.stars ?? []; track s.id) {
+                      <option [value]="s.id">{{ s.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Padam</label>
+                  <select formControlName="padam" class="field-input">
+                    <option value="">Select</option>
+                    @for (p of lookups()?.padams ?? []; track p.id) {
+                      <option [value]="p.name">{{ p.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Rasi</label>
+                  <select formControlName="rasiId" class="field-input">
+                    <option [value]="0">Select</option>
+                    @for (r of lookups()?.rasis ?? []; track r.id) {
+                      <option [value]="r.id">{{ r.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row"><label class="field-label">Birth Time</label><input type="text" formControlName="birthTime" class="field-input" /></div>
               </div>
             </div>
 
-            <div class="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
-              <div><label class="label">Father Name</label><input type="text" formControlName="fatherName" class="input" /></div>
-              <div><label class="label">Father Occupation</label><input type="text" formControlName="fatherOccupation" class="input" /></div>
-              <div><label class="label">Mother Name</label><input type="text" formControlName="motherName" class="input" /></div>
-              <div><label class="label">Mother Occupation</label><input type="text" formControlName="motherOccupation" class="input" /></div>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-4">
-              <div><label class="label">City *</label><input type="text" formControlName="city" class="input" /></div>
-              <div><label class="label">District *</label><input type="text" formControlName="district" class="input" /></div>
-              <div><label class="label">State *</label><input type="text" formControlName="state" class="input" /></div>
-              <div><label class="label">Country *</label><input type="text" formControlName="country" class="input" /></div>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-3">
-              <div><label class="label">Property Value</label><input type="number" formControlName="propertyValue" class="input" /></div>
-              <div>
-                <label class="label">Unit</label>
-                <select formControlName="propertyUnit" class="input">
-                  <option value="lakhs">Lakhs</option>
-                  <option value="crores">Crores</option>
-                </select>
+            <div class="border-t border-slate-100 pt-5">
+              <h2 class="section-heading">Education &amp; Career</h2>
+              <div class="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                <div class="field-row">
+                  <label class="field-label">Qualification *</label>
+                  <select formControlName="qualificationId" class="field-input">
+                    @for (q of lookups()?.qualifications ?? []; track q.id) {
+                      <option [value]="q.id">{{ q.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row"><label class="field-label">Qual. Detail</label><input type="text" formControlName="qualificationDetail" class="field-input" /></div>
+                <div class="field-row">
+                  <label class="field-label">Occupation *</label>
+                  <select formControlName="occupationId" class="field-input">
+                    @for (o of lookups()?.occupations ?? []; track o.id) {
+                      <option [value]="o.id">{{ o.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row"><label class="field-label">Occ. Detail</label><input type="text" formControlName="occupationDetail" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">Income</label><input type="number" formControlName="income" class="field-input" /></div>
+                <div class="field-row">
+                  <label class="field-label">Working Place</label>
+                  <select formControlName="workingPlaceId" class="field-input">
+                    <option [value]="0">India</option>
+                    <option [value]="1">Abroad</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Native Place *</label>
+                  <select formControlName="nativeDistrictId" class="field-input">
+                    @for (d of lookups()?.districts ?? []; track d.id) {
+                      <option [value]="d.id">{{ d.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label class="field-label">Foreign Matches</label>
+                  <select formControlName="foreignInterest" class="field-input">
+                    <option [value]="0">Not Interested</option>
+                    <option [value]="1">Interested</option>
+                  </select>
+                </div>
               </div>
-              <div><label class="label">Property Details</label><input type="text" formControlName="properties" class="input" /></div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div><label class="label">About Yourself</label><textarea formControlName="aboutYourself" rows="2" class="input"></textarea></div>
-              <div><label class="label">Partner Requirements</label><textarea formControlName="requirements" rows="2" class="input"></textarea></div>
+            <div class="border-t border-slate-100 pt-5">
+              <h2 class="section-heading">Family Details</h2>
+              <div class="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                <div class="field-row"><label class="field-label">Father Name</label><input type="text" formControlName="fatherName" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">Father Occupation</label><input type="text" formControlName="fatherOccupation" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">Mother Name</label><input type="text" formControlName="motherName" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">Mother Occupation</label><input type="text" formControlName="motherOccupation" class="field-input" /></div>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-5">
+              <h2 class="section-heading">Residence &amp; Location</h2>
+              <div class="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                <div class="field-row"><label class="field-label">City *</label><input type="text" formControlName="city" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">District *</label><input type="text" formControlName="district" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">State *</label><input type="text" formControlName="state" class="field-input" /></div>
+                <div class="field-row"><label class="field-label">Country *</label><input type="text" formControlName="country" class="field-input" /></div>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-5">
+              <h2 class="section-heading">Property &amp; About</h2>
+              <div class="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                <div class="field-row"><label class="field-label">Property Value</label><input type="number" formControlName="propertyValue" class="field-input" /></div>
+                <div class="field-row">
+                  <label class="field-label">Unit</label>
+                  <select formControlName="propertyUnit" class="field-input">
+                    <option value="lakhs">Lakhs</option>
+                    <option value="crores">Crores</option>
+                  </select>
+                </div>
+                <div class="field-row md:col-span-2"><label class="field-label">Property Details</label><input type="text" formControlName="properties" class="field-input" /></div>
+                <div class="field-row-top"><label class="field-label pt-2">About Yourself</label><textarea formControlName="aboutYourself" rows="2" class="field-input"></textarea></div>
+                <div class="field-row-top"><label class="field-label pt-2">Partner Req.</label><textarea formControlName="requirements" rows="2" class="field-input"></textarea></div>
+              </div>
             </div>
 
             <div class="flex justify-end">
@@ -459,7 +464,7 @@ import { MyProfile, PhotoItem } from '../../core/models/my-profile.models';
                   <input type="checkbox" formControlName="isContactVisible" class="mt-1 rounded text-brand-600" />
                   <div>
                     <span class="block text-sm font-semibold text-slate-800">Allow Verified Subscribers to View Contact</span>
-                    <span class="block text-xs text-slate-500">Turn off to restrict your phone/email unless you accept their interest.</span>
+                    <span class="block text-xs text-slate-500">Turn off to restrict your phone and email from contact unlocks.</span>
                   </div>
                 </label>
 
@@ -474,7 +479,7 @@ import { MyProfile, PhotoItem } from '../../core/models/my-profile.models';
               <h2 class="font-serif text-xl font-bold text-red-800">Deactivate / Delete Profile</h2>
               <p class="mt-2 text-xs leading-relaxed text-red-700">
                 Per site policy, profiles can only be deleted after 90 days from the date of creation.
-                Deactivating removes your profile from searches and marks active shortlists/requests inactive.
+                Deactivating removes your profile from searches and marks active shortlists inactive.
               </p>
               <button type="button" (click)="deactivateProfile()" [disabled]="saving()"
                       class="mt-5 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60">
@@ -484,14 +489,42 @@ import { MyProfile, PhotoItem } from '../../core/models/my-profile.models';
             </div>
           </div>
         }
+
+        @if (activeTab() === 'password') {
+          <div class="max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="font-serif text-xl font-bold text-slate-900">Change Password</h2>
+            <p class="mt-1 text-xs text-slate-500">
+              Update your account login password. Choose a password with at least 6 characters.
+            </p>
+            <form [formGroup]="pwForm" (ngSubmit)="changePassword()" class="mt-5 space-y-4">
+              <div>
+                <label class="label">Current Password</label>
+                <input type="password" formControlName="currentPassword" placeholder="Enter current password" class="input" />
+              </div>
+              <div>
+                <label class="label">New Password</label>
+                <input type="password" formControlName="newPassword" placeholder="Minimum 6 characters" class="input" />
+              </div>
+              <button type="submit" [disabled]="pwForm.invalid || saving()"
+                      class="rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60">
+                {{ saving() ? 'Updating...' : 'Update Password' }}
+              </button>
+            </form>
+          </div>
+        }
       }
     </div>
   `,
   styles: [`
-    .tab-btn { @apply rounded-xl px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100; }
-    .tab-active { @apply bg-brand-600 text-white hover:bg-brand-700; }
+    .tab-btn { @apply rounded-lg border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-100; }
+    .tab-active { @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-700; }
     .label { @apply block text-xs font-semibold uppercase tracking-wider text-slate-600; }
     .input { @apply mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-brand-500 focus:outline-none; }
+    .section-heading { @apply mb-3.5 text-sm font-bold uppercase tracking-wider text-brand-700; }
+    .field-row { @apply grid grid-cols-[135px_1fr] items-center gap-3; }
+    .field-row-top { @apply grid grid-cols-[135px_1fr] items-start gap-3; }
+    .field-label { @apply text-xs font-semibold uppercase tracking-wider text-slate-600; }
+    .field-input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-brand-500 focus:outline-none; }
   `]
 })
 export class MyProfileComponent implements OnInit {
@@ -502,7 +535,7 @@ export class MyProfileComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly platformId = inject(PLATFORM_ID);
 
-  readonly activeTab = signal<'edit' | 'photos' | 'privacy'>('edit');
+  readonly activeTab = signal<'edit' | 'photos' | 'privacy' | 'password'>('edit');
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly uploading = signal(false);
@@ -592,6 +625,11 @@ export class MyProfileComponent implements OnInit {
   readonly privacyForm = this.fb.nonNullable.group({
     isHidden: [false],
     isContactVisible: [true]
+  });
+
+  readonly pwForm = this.fb.nonNullable.group({
+    currentPassword: ['', [Validators.required]],
+    newPassword: ['', [Validators.required, Validators.minLength(6)]]
   });
 
   ngOnInit(): void {
@@ -771,6 +809,27 @@ export class MyProfileComponent implements OnInit {
       error: () => {
         this.saving.set(false);
         this.errorMsg.set('Could not update privacy settings.');
+      }
+    });
+  }
+
+  changePassword(): void {
+    if (this.pwForm.invalid) {
+      return;
+    }
+    this.saving.set(true);
+    this.statusMsg.set(null);
+    this.errorMsg.set(null);
+
+    this.auth.changePassword(this.pwForm.getRawValue()).subscribe({
+      next: res => {
+        this.saving.set(false);
+        this.statusMsg.set(res.message);
+        this.pwForm.reset();
+      },
+      error: err => {
+        this.saving.set(false);
+        this.errorMsg.set(err?.error?.detail || 'Could not update password.');
       }
     });
   }

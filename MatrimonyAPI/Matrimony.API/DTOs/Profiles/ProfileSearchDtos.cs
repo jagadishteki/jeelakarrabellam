@@ -24,7 +24,8 @@ public sealed record ProfileSummaryDto(
     bool HasPhoto,
     bool IsPhotoProtected,
     string? ThumbnailUrl,
-    IReadOnlyList<string> PhotoUrls
+    IReadOnlyList<string> PhotoUrls,
+    bool IsUnlocked = false
 );
 
 public sealed record FeaturedProfilesResponseDto(
@@ -133,7 +134,8 @@ public sealed record ProfileDetailDto(
     bool IsVerified,
     bool HasPhoto,
     bool IsPhotoProtected,
-    IReadOnlyList<string> PhotoUrls
+    IReadOnlyList<string> PhotoUrls,
+    string? ThumbnailUrl = null
 );
 
 public sealed record SavedSearchDto(string SearchJson);

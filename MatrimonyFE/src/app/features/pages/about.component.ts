@@ -19,8 +19,7 @@ import { AuthService } from '../../core/services/auth.service';
         <h2 class="font-serif text-2xl font-bold text-slate-900">Why Choose Jeelakarrabellam?</h2>
         <p class="mt-3 text-sm leading-relaxed text-slate-600">
           We put privacy first. You have full control over your contact visibility settings and photo
-          protection—allowing contact details to be open to verified subscribers or restricted only to
-          members whose Express Interest you accept.
+          protection—allowing contact details to be open to verified subscribers or kept restricted.
         </p>
       </div>
 

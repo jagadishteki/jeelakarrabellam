@@ -17,6 +17,7 @@ public interface IProfileSearchService
     Task<PagedResultDto<ProfileSummaryDto>> SearchProfilesAsync(
         SearchProfilesRequestDto request,
         string? viewerGender,
+        string? viewerProfileId = null,
         CancellationToken ct = default);
 
     Task<(ProfileDetailDto? Profile, string? Error, int StatusCode)> GetProfileDetailAsync(

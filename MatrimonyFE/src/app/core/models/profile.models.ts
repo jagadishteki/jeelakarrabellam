@@ -21,6 +21,7 @@ export interface ProfileSummary {
   isPhotoProtected: boolean;
   thumbnailUrl?: string | null;
   photoUrls?: string[];
+  isUnlocked?: boolean;
 }
 
 export interface FeaturedProfilesResponse {
@@ -130,4 +131,5 @@ export interface ProfileDetail {
   hasPhoto: boolean;
   isPhotoProtected: boolean;
   photoUrls: string[];
+  thumbnailUrl?: string | null;
 }

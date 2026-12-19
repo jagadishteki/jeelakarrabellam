@@ -101,18 +101,9 @@ public sealed class SubscriptionService(AppDbContext db) : ISubscriptionService
 
             if (target.Open == 0)
             {
-                var receivedInterest = await db.History.AsNoTracking()
-                    .AnyAsync(h => h.Direction == "self" && h.ProfileId == tid && h.ClientId == myId && h.Conclusion != 3, ct);
-
-                var acceptedMyInterest = await db.History.AsNoTracking()
-                    .AnyAsync(h => h.Direction == "self" && h.ProfileId == myId && h.ClientId == tid && h.Reply == 1 && h.Conclusion != 3, ct);
-
-                if (!receivedInterest && !acceptedMyInterest)
-                {
-                    return (null,
-                        "This member has hidden their contact details. Send an Express Interest first—once accepted, you can unlock their contact details.",
-                        StatusCodes.Status403Forbidden);
-                }
+                return (null,
+                    "This member has restricted their contact details.",
+                    StatusCodes.Status403Forbidden);
             }
 
             sub.ViewedProfiles += 1;

@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LookupService } from '../../core/services/lookup.service';
 import { ProfileSearchService } from '../../core/services/profile-search.service';
+import { SubscriptionService } from '../../core/services/subscription.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AllLookups, CasteLookup } from '../../core/models/lookup.models';
 import {
@@ -241,7 +242,7 @@ import { FeaturedProfilesSidebarComponent } from '../../shared/components/featur
             } @else {
               <div class="grid grid-cols-1 gap-4">
                 @for (p of res.items; track p.id) {
-                  <app-profile-card [profile]="p" variant="detailed" />
+                  <app-profile-card [profile]="p" variant="detailed" [isUnlocked]="isProfileUnlocked(p)" />
                 }
               </div>
 
@@ -282,6 +283,7 @@ export class SearchComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly lookupService = inject(LookupService);
   private readonly searchService = inject(ProfileSearchService);
+  private readonly subscriptionService = inject(SubscriptionService);
   readonly auth = inject(AuthService);
   private readonly platformId = inject(PLATFORM_ID);
 
@@ -289,6 +291,7 @@ export class SearchComponent implements OnInit {
   readonly castes = signal<CasteLookup[]>([]);
   readonly selectedMs = signal<number[]>([]);
   readonly results = signal<PagedResult<ProfileSummary> | null>(null);
+  readonly unlockedIds = signal<Set<string>>(new Set());
   readonly loading = signal(false);
   readonly savedMsg = signal<string | null>(null);
   readonly sidebarFeatured = signal<SidebarFeaturedProfilesResponse | null>(null);
@@ -329,6 +332,14 @@ export class SearchComponent implements OnInit {
     const occupationId = qp.get('occupationId') ?? '';
     const profileId = qp.get('profileId') ?? '';
 
+    if (this.auth.isAuthenticated()) {
+      this.subscriptionService.getMySubscription().subscribe({
+        next: sub => {
+          this.unlockedIds.set(new Set((sub.unlockedProfileIds ?? []).map(id => id.toLowerCase())));
+        }
+      });
+    }
+
     if (profileId) {
       this.idForm.controls.profileId.setValue(profileId);
     }
@@ -349,6 +360,10 @@ export class SearchComponent implements OnInit {
         this.loadSidebarFeatured();
       }
     }
+  }
+
+  isProfileUnlocked(profile: ProfileSummary): boolean {
+    return Boolean(profile.isUnlocked) || this.unlockedIds().has(profile.id.toLowerCase());
   }
 
   loadSidebarFeatured(): void {

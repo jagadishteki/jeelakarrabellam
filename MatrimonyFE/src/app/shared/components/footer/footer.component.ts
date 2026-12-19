@@ -26,11 +26,8 @@ import { RouterLink } from '@angular/router';
           </ul>
         </div>
         <div>
-          <h4 class="text-sm font-semibold uppercase tracking-wider text-white">Communities &amp; Policies</h4>
+          <h4 class="text-sm font-semibold uppercase tracking-wider text-white">Policies</h4>
           <ul class="mt-3 space-y-2 text-sm">
-            <li><a routerLink="/brides/brahmin" class="hover:text-white">Brahmin Brides</a></li>
-            <li><a routerLink="/brides/kamma" class="hover:text-white">Kamma Brides</a></li>
-            <li><a routerLink="/brides/kapu" class="hover:text-white">Kapu Brides</a></li>
             <li><a routerLink="/privacy-policy" class="hover:text-white">Privacy Policy</a></li>
             <li><a routerLink="/terms-and-conditions" class="hover:text-white">Terms &amp; Conditions</a></li>
             <li><a routerLink="/cancellation-and-refund" class="hover:text-white">Cancellation &amp; Refund</a></li>

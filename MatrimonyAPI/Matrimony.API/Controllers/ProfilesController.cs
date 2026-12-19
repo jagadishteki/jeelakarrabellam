@@ -48,8 +48,11 @@ public sealed class ProfilesController(IProfileSearchService searchService) : Co
         var viewerGender = User.Identity?.IsAuthenticated == true
             ? User.FindFirstValue("gender")
             : null;
+        var viewerProfileId = User.Identity?.IsAuthenticated == true
+            ? User.FindFirstValue(ClaimTypes.NameIdentifier)
+            : null;
 
-        return Ok(await searchService.SearchProfilesAsync(request, viewerGender, ct));
+        return Ok(await searchService.SearchProfilesAsync(request, viewerGender, viewerProfileId, ct));
     }
 
     [HttpGet("saved-search")]

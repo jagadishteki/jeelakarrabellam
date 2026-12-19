@@ -21,6 +21,14 @@ import { PhotoGalleryService } from '../../../core/services/photo-gallery.servic
             <h3 class="truncate text-base font-bold text-slate-900">
               {{ profile.surName }} {{ profile.name }}
             </h3>
+            @if (isUnlocked || profile.isUnlocked) {
+              <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M14.5 1A4.5 4.5 0 0 0 10 5.5V9H3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5V5.5a3 3 0 1 1 6 0v2.75a.75.75 0 0 0 1.5 0V5.5A4.5 4.5 0 0 0 14.5 1Z" clip-rule="evenodd" />
+                </svg>
+                Unlocked
+              </span>
+            }
           </div>
           <div class="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-600">
             @if (profile.ageYears) {
@@ -180,9 +188,16 @@ import { PhotoGalleryService } from '../../../core/services/photo-gallery.servic
 
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="rounded bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
-                {{ profile.id }}
-              </span>
+              <div class="flex items-center gap-1.5">
+                <span class="rounded bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
+                  {{ profile.id }}
+                </span>
+                @if (isUnlocked || profile.isUnlocked) {
+                  <span class="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                    Unlocked
+                  </span>
+                }
+              </div>
               @if (profile.ageYears) {
                 <span class="text-xs font-semibold text-slate-600">{{ profile.ageYears }} yrs</span>
               }
@@ -242,6 +257,7 @@ export class ProfileCardComponent {
 
   @Input({ required: true }) profile!: ProfileSummary;
   @Input() variant: 'compact' | 'detailed' = 'compact';
+  @Input() isUnlocked = false;
   readonly imageFailed = signal(false);
 
   photoUrl(): string | null {
